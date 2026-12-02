@@ -8,6 +8,8 @@ import Avatar from '@/components/Avatar'
 import { notifyPartner } from '@/lib/push'
 import { gifCols, gifOf, type GifRef } from '@/lib/gif'
 import { GifImg, GifPanel } from '@/components/Gif'
+import { toast } from '@/lib/toast'
+import { useDraft } from '@/lib/draft'
 
 const PAGE = 50
 const MAX_VIDEO = 50 * 1048576          // gói Supabase miễn phí chỉ nhận tối đa 50 MB mỗi file
@@ -24,6 +26,7 @@ const micMime = () => ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'aud
 export default function Chat() {
   const { me, space, partner } = useApp()
   const [msgs, set] = useState<any[]>([]); const [t, setT] = useState('')
+  const draft = useDraft(`${me.id}:chat`, t, setT, '')   // UX-04
   const [more, setMore] = useState(false); const [loadingOld, setLoadingOld] = useState(false)
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [sel, setSel] = useState<string | null>(null)          // tin đang chọn (hiện thả cảm xúc, trả lời)
@@ -84,7 +87,7 @@ export default function Chat() {
     setLoadingOld(true)
     const { data, error } = await sb.from('messages').select('*').lt('created_at', msgs[0].created_at).order('created_at', { ascending: false }).limit(PAGE)
     setLoadingOld(false)
-    if (error) return alert('Không tải được tin cũ: ' + error.message)
+    if (error) return toast('Không tải được tin cũ: ' + error.message)
     stick.current = false; prevH.current = box.current?.scrollHeight ?? 0
     set(a => [...(data ?? []).reverse().filter(m => !a.some(x => x.id === m.id)), ...a]); setMore((data?.length ?? 0) === PAGE)
   }
@@ -104,7 +107,7 @@ export default function Chat() {
   // Gửi một tin; hiện ngay trên máy mình không chờ realtime (realtime sẽ không chèn trùng)
   async function post(row: any, note?: string): Promise<boolean> {
     const { data, error } = await sb.from('messages').insert({ space_id: space.id, body: '', ...row, reply_to: reply?.id ?? null }).select().single()
-    if (error) { alert('Không gửi được: ' + error.message); return false }
+    if (error) { toast('Không gửi được: ' + error.message); return false }
     stick.current = true; set(a => a.some(x => x.id === data.id) ? a : [...a, data]); setReply(null)
     notifyPartner('message', note ?? KIND_NOTE[row.kind] ?? row.body)
     return true
@@ -125,7 +128,7 @@ export default function Chat() {
   }
   const sendLoc = () => navigator.geolocation.getCurrentPosition(
     p => { post({ kind: 'location', body: 'Vị trí của mình', lat: p.coords.latitude, lng: p.coords.longitude }) },
-    () => alert('Không lấy được vị trí. Hãy cho phép truy cập vị trí.'), { enableHighAccuracy: true })
+    () => toast('Không lấy được vị trí. Hãy cho phép truy cập vị trí.'), { enableHighAccuracy: true })
 
   // CHAT-02: gửi ảnh (nén trước khi tải) và video ngắn
   async function sendFiles(list: FileList | null) {
@@ -134,20 +137,20 @@ export default function Chat() {
       try {
         setBusy(`Đang gửi ${f.name}…`)
         const vid = f.type.startsWith('video/')
-        if (!vid && !f.type.startsWith('image/')) { alert(`${f.name}: chỉ gửi được ảnh hoặc video`); continue }
-        if (vid && f.size > MAX_VIDEO) { alert(`${f.name}: video lớn hơn 50 MB (giới hạn của gói Supabase miễn phí)`); continue }
+        if (!vid && !f.type.startsWith('image/')) { toast(`${f.name}: chỉ gửi được ảnh hoặc video`); continue }
+        if (vid && f.size > MAX_VIDEO) { toast(`${f.name}: video lớn hơn 50 MB (giới hạn của gói Supabase miễn phí)`); continue }
         const path = `${space.id}/${me.id}/${crypto.randomUUID()}.${vid ? (f.name.split('.').pop() || 'mp4').toLowerCase() : 'jpg'}`
         const { error } = await sb.storage.from('media').upload(path, vid ? f : await shrink(f), { contentType: vid ? f.type : 'image/jpeg' })
-        if (error) { alert(`Không tải ${f.name} lên được: ${error.message}`); continue }
+        if (error) { toast(`Không tải ${f.name} lên được: ${error.message}`); continue }
         if (!await post({ kind: vid ? 'video' : 'image', media_path: path })) { await sb.storage.from('media').remove([path]); break }
-      } catch (e: any) { alert(`${f.name}: ${e?.message ?? 'không xử lý được tệp'}`) }
+      } catch (e: any) { toast(`${f.name}: ${e?.message ?? 'không xử lý được tệp'}`) }
     }
     setBusy('')
   }
 
   // CHAT-06: tin nhắn thoại, bấm để bắt đầu ghi, bấm lần nữa để gửi (tối đa 2 phút)
   async function startRec() {
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return alert('Trình duyệt này chưa hỗ trợ ghi âm.')
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return toast('Trình duyệt này chưa hỗ trợ ghi âm.')
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
       const mime = micMime(), r = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined)
@@ -162,13 +165,13 @@ export default function Chat() {
         const path = `${space.id}/${me.id}/${crypto.randomUUID()}.${ext}`
         setBusy('Đang gửi tin nhắn thoại…')
         const { error } = await sb.storage.from('media').upload(path, new Blob(chunks.current, { type }), { contentType: type })
-        if (error) alert('Không tải tin nhắn thoại lên được: ' + error.message)
+        if (error) toast('Không tải tin nhắn thoại lên được: ' + error.message)
         else if (!await post({ kind: 'voice', media_path: path, duration: secs })) await sb.storage.from('media').remove([path])
         setBusy('')
       }
       r.start(); setRec(0)
       recTick.current = setInterval(() => setRec(s => { const n = (s ?? 0) + 1; if (n >= MAX_VOICE) r.state === 'recording' && r.stop(); return n }), 1000)
-    } catch { alert('Không mở được micro. Hãy cho phép quyền truy cập micro trong trình duyệt (và mở app bằng https).') }
+    } catch { toast('Không mở được micro. Hãy cho phép quyền truy cập micro trong trình duyệt (và mở app bằng https).') }
   }
   const stopRec = (cancel = false) => { cancelled.current = cancel; if (mr.current?.state === 'recording') mr.current.stop() }
   useEffect(() => () => { cancelled.current = true; clearInterval(recTick.current); if (mr.current?.state === 'recording') mr.current.stop() }, [])

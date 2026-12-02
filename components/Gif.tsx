@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { sb } from '@/lib/supabase'
 import { ok } from '@/lib/util'
 import { GIF_TYPES, GIPHY_KEY, MAX_GIF, giphySearch, gifSrc, signGif, type GifRef, type GiphyHit } from '@/lib/gif'
+import { toast, ask } from '@/lib/toast'
 
 // Hiển thị một GIF trong tin nhắn hoặc bình luận. Link ký hết hạn thì tự xin link mới một lần.
 export function GifImg({ g, size = 'md' }: { g: GifRef; size?: 'sm' | 'md' }) {
@@ -65,28 +66,28 @@ export function GifPanel({ spaceId, meId, onPick, onClose }: { spaceId: string; 
   async function upload(list: FileList | null) {
     const files = Array.from(list ?? []); if (file.current) file.current.value = ''
     if (!files.length) return
-    if (files.length > MAX_BATCH) alert(`Mỗi lần chỉ tải tối đa ${MAX_BATCH} GIF, mình lấy ${MAX_BATCH} cái đầu nhé.`)
+    if (files.length > MAX_BATCH) toast(`Mỗi lần chỉ tải tối đa ${MAX_BATCH} GIF, mình lấy ${MAX_BATCH} cái đầu nhé.`)
     for (const f of files.slice(0, MAX_BATCH)) {
-      if (!GIF_TYPES.includes(f.type)) { alert(`${f.name}: chỉ nhận ảnh GIF hoặc WebP động`); continue }
-      if (f.size > MAX_GIF) { alert(`${f.name}: lớn hơn ${MAX_GIF / 1048576} MB`); continue }
+      if (!GIF_TYPES.includes(f.type)) { toast(`${f.name}: chỉ nhận ảnh GIF hoặc WebP động`); continue }
+      if (f.size > MAX_GIF) { toast(`${f.name}: lớn hơn ${MAX_GIF / 1048576} MB`); continue }
       setBusy(`Đang tải ${f.name}…`)
       const path = `${spaceId}/${meId}/${crypto.randomUUID()}.${f.type === 'image/webp' ? 'webp' : 'gif'}`
       const up = await sb.storage.from('gifs').upload(path, f, { contentType: f.type, upsert: false })
-      if (up.error) { alert(`Không tải ${f.name} lên được: ${up.error.message}`); continue }
+      if (up.error) { toast(`Không tải ${f.name} lên được: ${up.error.message}`); continue }
       const { data, error } = await sb.from('gifs').insert({ space_id: spaceId, path }).select('id,path,url').single()
-      if (error || !data) { alert(`Không lưu được ${f.name}: ${error?.message ?? ''}`); continue }
+      if (error || !data) { toast(`Không lưu được ${f.name}: ${error?.message ?? ''}`); continue }
       setLib(a => [data, ...(a ?? [])]); setTab('mine')
     }
     setBusy('')
   }
 
   async function remove(id: string) {
-    if (!confirm('Gỡ GIF này khỏi bộ sưu tập chung? Tin nhắn và bình luận đã gửi vẫn giữ nguyên.')) return
+    if (!await ask('Gỡ GIF này khỏi bộ sưu tập chung? Tin nhắn và bình luận đã gửi vẫn giữ nguyên.')) return
     if (await ok(sb.from('gifs').delete().eq('id', id), 'Không gỡ được GIF')) setLib(a => (a ?? []).filter(x => x.id !== id))
   }
   async function save(h: GiphyHit) {
     const { error } = await sb.from('gifs').insert({ space_id: spaceId, url: h.url })
-    if (error && error.code !== '23505') return alert('Không lưu được GIF: ' + error.message)   // 23505: đã có trong bộ sưu tập
+    if (error && error.code !== '23505') return toast('Không lưu được GIF: ' + error.message)   // 23505: đã có trong bộ sưu tập
     setBusy('Đã lưu vào bộ sưu tập'); setTimeout(() => setBusy(''), 1500); loadLib()
   }
 

@@ -17,6 +17,7 @@ import BaiCao from '@/components/games/BaiCao'
 import XiDach from '@/components/games/XiDach'
 import VeDoan from '@/components/games/VeDoan'
 import ThatThach from '@/components/games/ThatThach'
+import { ask } from '@/lib/toast'
 
 const VIEW: Record<string, (p: GameProps) => React.ReactElement> = {
   caro: Caro, so_bi_mat: SoBiMat, hieu_nhau: HieuNhau, lat_bai: LatBai, pha_thuyen: PhaThuyen, bai_cao: BaiCao, xi_dach: XiDach, ve_doan: VeDoan, that_thach: ThatThach,
@@ -59,7 +60,7 @@ export default function Room() {
     r.push(`/games/${x.id}`)
   }
   async function end() {
-    if (confirm('Kết thúc ván này? Ván sẽ không được tính thắng thua.')) await act('game_end')
+    if (await ask('Kết thúc ván này? Ván sẽ không được tính thắng thua.')) await act('game_end')
   }
 
   const banner = playing

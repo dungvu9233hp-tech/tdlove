@@ -8,6 +8,8 @@ import Head from '@/components/Head'
 import ClipViewer from '@/components/ClipViewer'
 import { badges, clamp2, type Clip, dmy, funcUrl, hasTikTok, hhmm, QUICK_NOTES, sendClip } from '@/lib/clips'
 import { useTogether } from '@/lib/together'
+import { toast, ask } from '@/lib/toast'
+import { SkelList } from '@/components/Skel'
 
 type Filter = 'all' | 'new' | 'star'
 
@@ -89,7 +91,7 @@ export default function Fun() {
     }
   }
   async function del(c: Clip) {
-    if (!confirm('Xóa clip này khỏi danh sách của cả hai?')) return
+    if (!await ask('Xóa clip này khỏi danh sách của cả hai?')) return
     if (!await ok(sb.from('clips').delete().eq('id', c.id), 'Không xóa được')) return
     setClips(a => a && a.filter(x => x.id !== c.id)); setCurId(null)
   }
@@ -105,13 +107,13 @@ export default function Fun() {
   }
 
   async function makeToken() {
-    if (!confirm('Nếu bạn đã tạo mã trước đó, mã cũ (và Phím tắt đang dùng nó) sẽ ngừng hoạt động. Tạo mã mới?')) return
+    if (!await ask('Nếu bạn đã tạo mã trước đó, mã cũ (và Phím tắt đang dùng nó) sẽ ngừng hoạt động. Tạo mã mới?')) return
     const { data, error } = await sb.rpc('create_share_token')
-    if (error) return alert('Không tạo được mã: ' + error.message)
+    if (error) return toast('Không tạo được mã: ' + error.message)
     setTok(String(data))
   }
   async function dropToken() {
-    if (!confirm('Tắt gửi nhanh? Phím tắt đang dùng mã này sẽ không gửi được nữa.')) return
+    if (!await ask('Tắt gửi nhanh? Phím tắt đang dùng mã này sẽ không gửi được nữa.')) return
     if (await ok(sb.rpc('revoke_share_token'), 'Không tắt được')) { setTok(''); setMsg('Đã tắt gửi nhanh') }
   }
   const copy = async (s: string) => { try { await navigator.clipboard.writeText(s); setMsg('Đã sao chép') } catch { setMsg('Không sao chép được, hãy giữ ngón tay lên chữ để chép tay') } }
@@ -149,7 +151,7 @@ export default function Fun() {
       </div>}
 
       {err && <div className="k pe"><div className="s">{err}</div></div>}
-      {clips === null && <div className="s">Đang tải…</div>}
+      {clips === null && <SkelList n={3} tall label="Đang tải clip" />}
       {clips && !clips.length && !err && <div className="k pe"><b>Chưa có clip nào</b><div className="s">Clip hai đứa gửi nhau sẽ hiện ở đây, bấm vào là xem ngay trong app.</div></div>}
       {clips && clips.length > 0 && !shown.length && <div className="k pe"><div className="s">{f === 'star' ? 'Chưa có clip yêu thích. Mở một clip rồi bấm “Yêu thích” nhé.' : 'Không còn clip nào chưa xem 🎉'}</div></div>}
       {shown.map(c => {

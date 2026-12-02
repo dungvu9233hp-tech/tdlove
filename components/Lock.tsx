@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Heart } from '@/components/Head'
 import { getLock, leaveDevice, verifyBio, verifyPin } from '@/lib/applock'
+import { toast, ask } from '@/lib/toast'
 
 // Màn hình khóa (AUTH-06): bàn phím số to dễ bấm một tay, tự gửi khi nhập đủ số, hỗ trợ cả bàn phím máy tính
 export default function Lock({ uid, onUnlock }: { uid: string; onUnlock: () => void }) {
@@ -12,7 +13,7 @@ export default function Lock({ uid, onUnlock }: { uid: string; onUnlock: () => v
   const [wait, setWait] = useState(0)   // giây còn phải chờ sau khi nhập sai nhiều lần
   const root = useRef<HTMLDivElement>(null)
 
-  const leave = useCallback(async (why: string) => { await leaveDevice(uid); alert(why); r.replace('/login') }, [uid, r])
+  const leave = useCallback(async (why: string) => { await leaveDevice(uid); toast(why); r.replace('/login') }, [uid, r])
   async function submit(p: string) {
     setBusy(true)
     const res = await verifyPin(uid, p)
@@ -45,7 +46,7 @@ export default function Lock({ uid, onUnlock }: { uid: string; onUnlock: () => v
     window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h)
   })
 
-  const forgot = () => { if (confirm('Quên PIN? Mình sẽ đăng xuất khỏi máy này, bạn đăng nhập lại bằng mật khẩu rồi đặt PIN mới.')) leave('Đã đăng xuất khỏi máy này. Hãy đăng nhập lại bằng mật khẩu.') }
+  const forgot = async () => { if (await ask('Quên PIN? Mình sẽ đăng xuất khỏi máy này, bạn đăng nhập lại bằng mật khẩu rồi đặt PIN mới.')) leave('Đã đăng xuất khỏi máy này. Hãy đăng nhập lại bằng mật khẩu.') }
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
   return <div className="p" style={{ position: 'fixed', left: 0, right: 0, top: 0, zIndex: 1500 }} role="dialog" aria-modal="true" aria-label="Nhập PIN để mở app">
     <div className="b" ref={root} tabIndex={-1} style={{ justifyContent: 'center', alignItems: 'center', outline: 'none' }}>

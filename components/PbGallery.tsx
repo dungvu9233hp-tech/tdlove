@@ -6,6 +6,7 @@ import { useApp } from '@/lib/ctx'
 import { ok } from '@/lib/util'
 import { removePb, signPb } from '@/lib/pbstore'
 import { OPEN_PBPOST, useNotifs } from '@/components/Notifs'
+import { toast, ask } from '@/lib/toast'
 
 // Góc Photobooth (phase26.sql): hai người đăng thành phẩm và mẫu, thả tim, bình luận.
 const when = (d: string) => new Date(d).toLocaleString('vi-VN', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -126,17 +127,17 @@ function PostView({ post, me, name, viewing, onClose, onChanged }: { post: any; 
   const kids = (id: string) => cm.filter(c => c.parent_id === id)
   const delCm = async (c: any) => {
     const n = kids(c.id).length
-    if (n && !confirm(`Xóa bình luận này và ${n} câu trả lời của nó?`)) return
+    if (n && !await ask(`Xóa bình luận này và ${n} câu trả lời của nó?`)) return
     if (await ok(sb.from('pb_comments').delete().eq('id', c.id), 'Không xóa được bình luận')) { await load(); onChanged() }
   }
   const saveEdit = async () => {
-    if (!t1.trim()) return alert('Tên bài không được để trống')
+    if (!t1.trim()) return toast('Tên bài không được để trống')
     setBusy(true)
     if (await ok(sb.from('pb_posts').update({ title: t1.trim(), caption: t2.trim() }).eq('id', post.id), 'Không lưu được')) { setEdit(false); onChanged() }
     setBusy(false)
   }
   const delPost = async () => {
-    if (!confirm(post.kind === 'template' ? 'Gỡ mẫu này khỏi Góc Photobooth? Mẫu vẫn còn trong danh sách mẫu của hai đứa.' : 'Xóa bài này cùng các bình luận?')) return
+    if (!await ask(post.kind === 'template' ? 'Gỡ mẫu này khỏi Góc Photobooth? Mẫu vẫn còn trong danh sách mẫu của hai đứa.' : 'Xóa bài này cùng các bình luận?')) return
     setBusy(true)
     if (await ok(sb.from('pb_posts').delete().eq('id', post.id), 'Không xóa được bài')) {
       if (post.kind === 'result') await removePb([post.image_path, post.thumb_path])      // ảnh của mẫu thuộc về mẫu nên không xóa theo bài
@@ -145,8 +146,8 @@ function PostView({ post, me, name, viewing, onClose, onChanged }: { post: any; 
     setBusy(false)
   }
   const download = async () => {
-    const m = await signPb([path], 600); const u = m[path ?? '']; if (!u) return alert('Không tải được ảnh')
-    const r = await fetch(u); if (!r.ok) return alert('Không tải được ảnh')
+    const m = await signPb([path], 600); const u = m[path ?? '']; if (!u) return toast('Không tải được ảnh')
+    const r = await fetch(u); if (!r.ok) return toast('Không tải được ảnh')
     const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = `tdlove-${post.title.replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40) || 'photobooth'}.jpg`
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000)
   }

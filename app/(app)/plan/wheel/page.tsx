@@ -6,6 +6,7 @@ import { useApp } from '@/lib/ctx'
 import Head from '@/components/Head'
 import Wheel from '@/components/Wheel'
 import { ok } from '@/lib/util'
+import { toast, ask } from '@/lib/toast'
 
 const MAX = 12, MIN = 2, SPIN_MS = 4500   // khớp trigger food_options_limit trong phase10.sql
 
@@ -52,9 +53,9 @@ export default function WheelPage() {
   async function add(raw: string) {
     const s = raw.trim().replace(/\s+/g, ' ')
     if (!s || spinning) return
-    if (s.length > 40) return alert('Tên món tối đa 40 ký tự')
-    if (names.length >= MAX) return alert(`Vòng quay tối đa ${MAX} món. Xóa bớt món rồi thêm nhé.`)
-    if (has(s)) return alert('Món này đã có trong vòng quay rồi')
+    if (s.length > 40) return toast('Tên món tối đa 40 ký tự')
+    if (names.length >= MAX) return toast(`Vòng quay tối đa ${MAX} món. Xóa bớt món rồi thêm nhé.`)
+    if (has(s)) return toast('Món này đã có trong vòng quay rồi')
     if (!await ok(sb.from('food_options').insert({ space_id: space.id, name: s }), 'Không thêm được món')) return
     setName(''); setResult(null); load()
   }
@@ -118,7 +119,7 @@ export default function WheelPage() {
       {spins.length > 0 && <div className="k li" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <b>Các lần quay gần đây</b>
         {spins.map(s => <div key={s.id} className="s">{s.name} · {s.spun_by === me.id ? 'Bạn' : pn} · {when(s.created_at)}</div>)}
-        <button className="pill" style={{ alignSelf: 'flex-start' }} onClick={async () => { if (confirm('Xóa lịch sử quay?') && await ok(sb.from('food_spins').delete().eq('space_id', space.id), 'Không xóa được')) load() }}>Xóa lịch sử</button>
+        <button className="pill" style={{ alignSelf: 'flex-start' }} onClick={async () => { if (await ask('Xóa lịch sử quay?') && await ok(sb.from('food_spins').delete().eq('space_id', space.id), 'Không xóa được')) load() }}>Xóa lịch sử</button>
       </div>}
     </div>
   </>

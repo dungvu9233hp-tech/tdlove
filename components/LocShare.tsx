@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { sb } from '@/lib/supabase'
 import { useApp } from '@/lib/ctx'
+import { toast } from '@/lib/toast'
 
 export const LOC_CHANGED = 'tdlove-loc-changed'
 const GAP_MS = 8000
@@ -59,7 +60,7 @@ export default function LocShare() {
     setBusy(true)
     const { error } = await sb.from('locations').delete().eq('user_id', me.id)
     setBusy(false)
-    if (error) return alert('Không tắt được chia sẻ: ' + error.message)
+    if (error) return toast('Không tắt được chia sẻ: ' + error.message)
     setRow(null); window.dispatchEvent(new Event(LOC_CHANGED))
   }
 

@@ -1,7 +1,10 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { sb } from '@/lib/supabase'
 import { MAX_IMG, MB, localDay, processImage, sign, uploadBlob, dropMedia } from '@/lib/media'
+import { toast } from '@/lib/toast'
+import { useDraft } from '@/lib/draft'
+import { useApp } from '@/lib/ctx'
 
 export const MOOD = ['😍', '🥰', '😊', '😴', '😢', '😡']
 export const DIARY_MAX_PHOTOS = 10   // khớp trigger diary_media_limit trong phase7.sql
@@ -19,6 +22,10 @@ export default function DiaryForm({ space, entry, moments, plans, onClose, onDon
     mood: entry?.mood ?? '🥰', moment: (entry?.moment_id ?? '') as string, plan: (entry?.plan_id ?? '') as string,
     priv: !!entry?.is_private,
   })
+  const { me } = useApp()
+  // UX-04: nháp tiêu đề + nội dung cho bài MỚI (sửa bài cũ thì không lưu nháp)
+  const dv = useMemo(() => ({ title: f.title, body: f.body }), [f.title, f.body])
+  const draft = useDraft(edit ? null : `${me.id}:diary:new`, dv, v => setF(x => ({ ...x, ...v })), { title: '', body: '' })
   const [items, setItems] = useState<Item[]>([])
   const [old, setOld] = useState<any[]>((entry?.diary_media ?? []).slice().sort((a: any, b: any) => a.sort - b.sort))
   const [oldUrl, setOldUrl] = useState<Record<string, string>>({})
@@ -76,16 +83,16 @@ export default function DiaryForm({ space, entry, moments, plans, onClose, onDon
 
   async function save() {
     if (busy) return
-    if (!f.body.trim() && !f.title.trim() && total === 0) return alert('Hãy viết gì đó hoặc thêm ảnh nhé')
+    if (!f.body.trim() && !f.title.trim() && total === 0) return toast('Hãy viết gì đó hoặc thêm ảnh nhé')
     setBusy(true)
     try {
       const body = { entry_date: f.date || today, title: f.title.trim() || null, body: f.body.trim() || null, mood: f.mood, moment_id: f.moment || null, plan_id: f.plan || null, is_private: f.priv }
       if (savedId.current) {
         const { error } = await sb.from('diary_entries').update(body).eq('id', savedId.current)
-        if (error) return alert('Không lưu được nhật ký: ' + error.message)
+        if (error) return toast('Không lưu được nhật ký: ' + error.message)
       } else {
         const { data, error } = await sb.from('diary_entries').insert({ ...body, space_id: space.id }).select('id').single()
-        if (error || !data) return alert('Không lưu được nhật ký: ' + (error?.message ?? ''))
+        if (error || !data) return toast('Không lưu được nhật ký: ' + (error?.message ?? ''))
         savedId.current = data.id
       }
       // gỡ ảnh cũ đã bỏ (xóa tệp trước, dòng sau)
@@ -100,7 +107,7 @@ export default function DiaryForm({ space, entry, moments, plans, onClose, onDon
         if (!await uploadOne(it, sort++)) fail++
       }
       if (fail) { setNotes([`${fail} ảnh chưa tải lên được. Bài nhật ký đã được lưu; bấm lại nút bên dưới để thử lại các ảnh lỗi.`]); return }
-      onDone()
+      draft.clear(); onDone()
     } finally { setBusy(false) }
   }
 
@@ -109,6 +116,7 @@ export default function DiaryForm({ space, entry, moments, plans, onClose, onDon
 
   return <div className="sheet" role="dialog" aria-label={edit ? 'Sửa nhật ký' : 'Viết nhật ký'}>
     <div className="row"><b style={{ flex: 1 }}>{edit ? 'Sửa nhật ký' : 'Viết nhật ký'}</b><button className="pill" style={{ flex: 'none' }} onClick={onClose} disabled={busy}>Đóng</button></div>
+    {draft.restored && <div className="s draft-note">Đã mở lại bản nháp chưa lưu. <button type="button" className="linkish" onClick={draft.discard}>Bỏ nháp</button></div>}
     <div className="k pk" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <label className="s">Ngày<input type="date" max={today} value={f.date} onChange={e => setF({ ...f, date: e.target.value })} /></label>
       <input placeholder="Tiêu đề" value={f.title} maxLength={120} onChange={e => setF({ ...f, title: e.target.value })} aria-label="Tiêu đề" />

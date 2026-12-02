@@ -5,6 +5,7 @@ import { MAX_FILES, MAX_IMG, MAX_VIDEO, MAX_VIDEO_SEC, MB, TAGS, TAG_EMOJI, loca
 import PlacePicker from '@/components/PlacePicker'
 import { todayStr } from '@/lib/profile'
 import { notifyPartner } from '@/lib/push'
+import { toast } from '@/lib/toast'
 
 type Item = { id: string; file: File; kind: 'image' | 'video'; url: string; status: 'ready' | 'up' | 'done' | 'err'; p: number; err?: string; meta: any }
 const uid = () => crypto.randomUUID()
@@ -114,16 +115,16 @@ export default function MomentForm({ space, moment, plans, albums, onClose, onDo
 
   async function save() {
     if (busy) return
-    if (!f.title.trim()) return alert('Hãy đặt tiêu đề cho khoảnh khắc nhé')
+    if (!f.title.trim()) return toast('Hãy đặt tiêu đề cho khoảnh khắc nhé')
     setBusy(true)
     try {
       const body = { title: f.title.trim(), description: f.desc.trim() || null, taken_on: f.date || today, place: f.place.trim() || null, lat: f.lat, lng: f.lng, tags: f.tags, plan_id: f.plan || null }
       if (savedId.current) {
         const { error } = await sb.from('moments').update(body).eq('id', savedId.current)
-        if (error) return alert('Không lưu được khoảnh khắc: ' + error.message)
+        if (error) return toast('Không lưu được khoảnh khắc: ' + error.message)
       } else {
         const { data, error } = await sb.from('moments').insert({ ...body, space_id: space.id }).select('id').single()
-        if (error || !data) return alert('Không lưu được khoảnh khắc: ' + (error?.message ?? ''))
+        if (error || !data) return toast('Không lưu được khoảnh khắc: ' + (error?.message ?? ''))
         savedId.current = data.id
       }
       const id = savedId.current!
@@ -156,7 +157,7 @@ export default function MomentForm({ space, moment, plans, albums, onClose, onDo
   const addAlbum = async () => {
     const n = alb.trim(); if (!n) return
     const { data, error } = await sb.from('albums').insert({ name: n, space_id: space.id }).select('*').single()
-    if (error || !data) return alert('Không tạo được album: ' + (error?.message ?? ''))
+    if (error || !data) return toast('Không tạo được album: ' + (error?.message ?? ''))
     onAlbumCreated(data); setAlbumIds(a => [...a, data.id]); setAlb('')
   }
   const allTags = useMemo(() => Array.from(new Set([...TAGS, ...f.tags])), [f.tags])

@@ -11,6 +11,7 @@ import { LOC_CHANGED } from '@/components/LocShare'
 import TripPanel, { type Route } from '@/components/TripPanel'
 import PlacePicker from '@/components/PlacePicker'
 import { loadPoints } from '@/lib/trip'
+import { toast } from '@/lib/toast'
 
 const km = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
   const r = (x: number) => x * Math.PI / 180
@@ -627,7 +628,7 @@ export default function MapPage() {
   // Missing moments list: RPC trả về storage path, nên phải ký URL trước khi hiển thị ảnh.
   const loadMissingMoments = async () => {
     const { data, error } = await sb.rpc('moments_missing_coords', { p_limit: 50, p_offset: 0 })
-    if (error) return alert(error.message)
+    if (error) return toast(error.message)
     const rows = data ?? []
     const urls = await sign(rows.map((m: any) => m.thumb_path))
     setMissingThumbUrls(urls)
@@ -647,7 +648,7 @@ export default function MapPage() {
       setSelectedMomentId(null)
       await Promise.all([loadMissingMoments(), loadMemories()])
     } catch (e: any) {
-      alert(e?.message ?? 'Không lưu được địa điểm cho kỷ niệm.')
+      toast(e?.message ?? 'Không lưu được địa điểm cho kỷ niệm.')
     } finally {
       setSavingLocationId(null)
     }

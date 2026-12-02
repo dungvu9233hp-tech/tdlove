@@ -6,6 +6,7 @@ import { useApp } from '@/lib/ctx'
 import { shrink, km, coords, ok, safeUrl } from '@/lib/util'
 import Head from '@/components/Head'
 import { todayStr } from '@/lib/profile'
+import { toast, ask } from '@/lib/toast'
 
 const ST = ['Ý tưởng', 'Đã chốt', 'Đã đi', 'Hủy']
 const TY = ['Ăn', 'Uống', 'Tham quan', 'Di chuyển', 'Lưu trú', 'Khác']
@@ -76,7 +77,7 @@ export default function PlanPage() {
   const mv = async (i: number, d: number) => {
     const a = today[i], b = today[i + d]; if (!b) return
     const [x, y] = await Promise.all([sb.from('stops').update({ sort: b.sort }).eq('id', a.id), sb.from('stops').update({ sort: a.sort }).eq('id', b.id)])
-    const e = x.error ?? y.error; if (e) alert('Không đổi được thứ tự: ' + e.message)
+    const e = x.error ?? y.error; if (e) toast('Không đổi được thứ tự: ' + e.message)
     load()
   }
   // L3: ghi riêng phiếu của mình bằng hàm phía server, không đọc rồi ghi đè cả cột likes (phase23.sql)
@@ -85,9 +86,9 @@ export default function PlanPage() {
     if (!f.name.trim()) return
     // Link chỉ nhận http(s): chặn javascript:... đi qua dữ liệu chia sẻ giữa hai người
     const link = safeUrl(f.link), review = safeUrl(f.review)
-    if (f.link.trim() && !link) return alert('Link Google Maps không hợp lệ')
-    if (f.review.trim() && !review) return alert('Link review không hợp lệ')
-    if (f.time && f.end && f.end <= f.time) return alert('Giờ kết thúc phải sau giờ bắt đầu')
+    if (f.link.trim() && !link) return toast('Link Google Maps không hợp lệ')
+    if (f.review.trim() && !review) return toast('Link review không hợp lệ')
+    if (f.time && f.end && f.end <= f.time) return toast('Giờ kết thúc phải sau giờ bắt đầu')
     const row = { start_time: f.time || null, end_time: f.end || null, type: f.type, name: f.name.trim(), address: f.address, est_cost: Number(f.est) || 0, link: link ?? '', hours: f.hours, phone: f.phone, review_url: review ?? '', note: f.note }
     if (editId) {
       const old = stops.find(x => x.id === editId)
@@ -107,18 +108,18 @@ export default function PlanPage() {
   // T15: sửa tên/ngày/khu vực của kế hoạch, và xóa hẳn kế hoạch
   const startPlanEdit = () => { setPf({ name: p.name ?? '', start: p.start_date ?? '', end: p.end_date ?? '', area: p.area ?? '' }); setPEdit(true) }
   async function savePlan() {
-    const name = pf.name.trim(); if (!name) return alert('Hãy nhập tên kế hoạch')
-    if (pf.start && pf.end && pf.end < pf.start) return alert('Ngày kết thúc phải từ ngày bắt đầu trở đi')
+    const name = pf.name.trim(); if (!name) return toast('Hãy nhập tên kế hoạch')
+    if (pf.start && pf.end && pf.end < pf.start) return toast('Ngày kết thúc phải từ ngày bắt đầu trở đi')
     const end = pf.end || pf.start || null
     const days = pf.start && end ? Math.round((+new Date(end) - +new Date(pf.start)) / 864e5) + 1 : 1
     const maxDay = Math.max(1, ...stops.map(x => x.day ?? 1))
-    if (maxDay > days && !confirm(`Có điểm dừng ở ngày ${maxDay} nhưng kế hoạch mới chỉ còn ${days} ngày. Các điểm đó sẽ không hiện cho tới khi bạn kéo dài lại kế hoạch hoặc chuyển ngày. Vẫn lưu?`)) return
+    if (maxDay > days && !await ask(`Có điểm dừng ở ngày ${maxDay} nhưng kế hoạch mới chỉ còn ${days} ngày. Các điểm đó sẽ không hiện cho tới khi bạn kéo dài lại kế hoạch hoặc chuyển ngày. Vẫn lưu?`)) return
     if (await ok(sb.from('plans').update({ name, start_date: pf.start || null, end_date: end, area: pf.area.trim() }).eq('id', id), 'Không lưu được kế hoạch')) { setPEdit(false); setDay(1); load() }
   }
   async function delPlan() {
-    if (!confirm(`Xóa kế hoạch "${p.name}"? Toàn bộ điểm dừng và danh sách chuẩn bị sẽ mất. Khoảnh khắc và nhật ký đã gắn với kế hoạch vẫn được giữ.`)) return
+    if (!await ask(`Xóa kế hoạch "${p.name}"? Toàn bộ điểm dừng và danh sách chuẩn bị sẽ mất. Khoảnh khắc và nhật ký đã gắn với kế hoạch vẫn được giữ.`)) return
     // xóa ảnh bìa trước khi xóa dòng (xem T10)
-    if (p.cover_path) { const { error } = await sb.storage.from('media').remove([p.cover_path]); if (error) return alert('Không xóa được ảnh bìa: ' + error.message) }
+    if (p.cover_path) { const { error } = await sb.storage.from('media').remove([p.cover_path]); if (error) return toast('Không xóa được ảnh bìa: ' + error.message) }
     if (await ok(sb.from('plans').delete().eq('id', id), 'Không xóa được kế hoạch')) r.replace('/plan')
   }
   const fromWish = (wid: string) => { const w = wish.find(x => x.id === wid); if (w) setF({ ...f, name: w.name, address: w.area ?? '', link: w.link ?? '', note: w.dish ?? '', type: 'Ăn' }) }
@@ -126,13 +127,13 @@ export default function PlanPage() {
     if (!file) return
     const path = `${space.id}/${crypto.randomUUID()}.jpg`
     const { error } = await sb.storage.from('media').upload(path, await shrink(file), { contentType: 'image/jpeg' })
-    if (error) return alert('Không tải được ảnh bìa: ' + error.message)
+    if (error) return toast('Không tải được ảnh bìa: ' + error.message)
     if (await ok(sb.from('plans').update({ cover_path: path }).eq('id', id), 'Không lưu được ảnh bìa')) load()
   }
   const addTodo = async () => { if (!todo.trim()) return; if (!await ok(sb.from('checklist_items').insert({ plan_id: id, space_id: space.id, text: todo }))) return; setTodo(''); load() }
   async function toMoment() {
     const { data, error } = await sb.from('moments').insert({ space_id: space.id, title: p.name, taken_on: p.end_date ?? p.start_date ?? todayStr(), place: p.area, plan_id: id }).select('id').single()
-    if (error || !data) return alert('Không tạo được khoảnh khắc: ' + (error?.message ?? ''))
+    if (error || !data) return toast('Không tạo được khoảnh khắc: ' + (error?.message ?? ''))
     r.push('/moments?edit=' + data.id)   // mở sẵn form sửa để thêm ảnh/video
   }
   const setShare = async (v: number) => {

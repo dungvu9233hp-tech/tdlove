@@ -9,6 +9,7 @@ import { gifCols, gifOf, type GifRef } from '@/lib/gif'
 import Lightbox from '@/components/Lightbox'
 import { GifImg, GifPanel } from '@/components/Gif'
 import { useNotifs } from '@/components/Notifs'
+import { ask } from '@/lib/toast'
 
 const fmt = (d: string) => new Date(d).toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' })
 const when = (d: string) => new Date(d).toLocaleString('vi-VN', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -95,7 +96,7 @@ export default function MomentView({ m, me, partner, plan, albumNames, onClose, 
   const kids = (id: string) => cm.filter(c => c.parent_id === id)
   const delCm = async (c: any) => {
     const n = kids(c.id).length
-    if (n && !confirm(`Xóa bình luận này và ${n} câu trả lời của nó?`)) return
+    if (n && !await ask(`Xóa bình luận này và ${n} câu trả lời của nó?`)) return
     if (await ok(sb.from('moment_comments').delete().eq('id', c.id), 'Không xóa được bình luận')) { await load(); onChanged() }
   }
 

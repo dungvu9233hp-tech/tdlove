@@ -232,3 +232,28 @@ Cách bật:
 Lưu ý: thông báo đẩy (push) ra máy chưa có cho phần này vì Edge Function `push` chỉ biết các loại thông báo cũ; thông báo trong app (chuông, toast) thì có.
 
 Chạy thử SQL trên Postgres thường: tạo database rỗng rồi chạy `psql -v ON_ERROR_STOP=1 -f supabase/tests/phase25_stub.sql -f supabase/phase25.sql -f supabase/phase26.sql -f supabase/tests/phase26_test.sql` từ thư mục gốc dự án; cuối cùng in `ALL phase26 tests passed`.
+
+## tdlove v2 (theo SRS cải tiến)
+
+Các thay đổi của v2 làm theo 4 giai đoạn trong SRS. Phần SQL nằm ở `supabase/phase27.sql` trở đi; chạy lần lượt **sau `phase26.sql`**, **trước khi** đưa bản app mới lên Vercel. Tất cả chạy lại nhiều lần vẫn an toàn.
+
+### Giai đoạn 1: Nền tảng
+
+- **Một bộ token thiết kế** (UI-01): mọi màu, chữ, bóng nằm ở `app/tokens.css`. `globals.css` (bố cục) và `skin.css` (giao diện hồng) không còn tự khai báo biến.
+- **Font tự host** (UI-02): Quicksand và Mali lấy từ gói `@fontsource`, không gọi Google Fonts nữa. Mất mạng vẫn đúng font.
+- **Thông báo nổi và hộp xác nhận** (UI-07): bỏ hết `alert()`/`confirm()` của trình duyệt. Dùng `toast('…')`, `toast.err('…')`, `await ask('Xóa…?')` trong `lib/toast.ts`; giao diện ở `components/Toaster.tsx`.
+- **Hoàn tác** (UX-06): xóa Khoảnh khắc không hỏi nữa mà cho "Hoàn tác" 5 giây (vẫn vào thùng rác 30 ngày như cũ). Xóa nhật ký cũng có Hoàn tác (`undoable()` trong `lib/toast.ts`: ẩn ngay, 5 giây sau mới xóa thật).
+- **Khung chờ** (UI-06): mở app, Trang chủ, Hộp thời gian, Giải trí hiện khung xám nhấp nháy đúng hình nội dung thay cho chữ "Đang tải…".
+- **Trang chủ một lời gọi** (UX-01): chạy `supabase/phase27.sql` để có hàm `home_summary(d)`; Trang chủ gọi 1 lần thay cho 8 truy vấn và nhớ kết quả lần trước trong máy để mở là thấy ngay. Chưa chạy SQL thì app tự dùng cách cũ.
+- **Lưu nháp** (UX-04): ô Chat, bài nhật ký mới và thư Hộp thời gian tự lưu nháp trong máy; mở lại thấy dòng "Đã mở lại bản nháp chưa lưu · Bỏ nháp".
+- **Dọn dự án** (NFR-08): các tệp `.patch`, script vá cũ và PDF yêu cầu chuyển vào `docs/`; thêm `npm run typecheck` và GitHub Actions (`.github/workflows/build.yml`) chạy kiểm tra kiểu + build mỗi lần push.
+
+### Kiểm thử SQL của v2
+
+Tạo một database rỗng trên Postgres thường rồi chạy từ thư mục gốc dự án:
+
+```
+psql -v ON_ERROR_STOP=1 -f supabase/tests/phase25_stub.sql -f supabase/tests/v2_stub.sql -f supabase/phase27.sql -f supabase/tests/phase27_test.sql
+```
+
+Mỗi phần qua sẽ in `NOTICE: … ok`, cuối cùng in `ALL phase27 tests passed`.

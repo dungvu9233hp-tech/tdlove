@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { DELAYS, MAX_FAILS, PIN_MAX, PIN_MIN, bioAvailable, clearLock, enrollBio, getLock, leaveDevice, lockNow, pinError, saveLock, setPin, verifyPin, type LockCfg } from '@/lib/applock'
+import { toast } from '@/lib/toast'
 
 type Msg = { good: boolean; text: string } | null
 const digits = (v: string) => v.replace(/\D/g, '').slice(0, PIN_MAX)
@@ -24,7 +25,7 @@ export default function LockSettings({ uid, name }: { uid: string; name: string 
   async function checkCur(): Promise<boolean> {
     const res = await verifyPin(uid, cur)
     if (res.state === 'ok') return true
-    if (res.state === 'wipe') { await leaveDevice(uid); alert('Bạn nhập sai PIN quá nhiều lần nên mình đã đăng xuất khỏi máy này. Hãy đăng nhập lại bằng mật khẩu.'); r.replace('/login'); return false }
+    if (res.state === 'wipe') { await leaveDevice(uid); toast('Bạn nhập sai PIN quá nhiều lần nên mình đã đăng xuất khỏi máy này. Hãy đăng nhập lại bằng mật khẩu.'); r.replace('/login'); return false }
     if (res.state === 'wait') setMsg({ good: false, text: `Nhập sai nhiều lần, thử lại sau ${Math.ceil(res.waitMs / 1000)} giây` })
     else setMsg({ good: false, text: `PIN hiện tại chưa đúng, còn ${res.left} lần thử` })
     setCur(''); return false

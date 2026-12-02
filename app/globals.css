@@ -5,19 +5,7 @@
    Cái "nũng nịu" nằm ở chuyển động và chi tiết nhỏ (tim thở, mặt chớp mắt, tim bay lên), không phải ở màu sặc sỡ.
    Tên class giữ nguyên như bản cũ nên các trang không phải sửa logic.
    ============================================================ */
-:root{
-  --f1:'Fraunces','Cormorant Garamond','Playfair Display',Georgia,'Times New Roman',serif;
-  --f2:'Quicksand',system-ui,-apple-system,'Segoe UI',sans-serif;
-  --ink:#3B1A2B;--ink2:#6B4659;--pink:#E58AA8;--shadow:#F3D9E2;
-  --rose:#C45379;--rose-d:#A83E65;--blush:#F9E6EC;--blush2:#F3D3DE;--peach:#F6EBDD;--lav:#EEE6F1;
-  --gold:#B8925A;--gold-d:#8E6B2A;--gold-l:#E9D8B4;--cream:#FBF6F1;
-  --line:rgba(59,26,43,.09);--line2:rgba(59,26,43,.16);
-  --sh1:inset 0 1px 0 rgba(255,255,255,.85),0 1px 2px rgba(59,26,43,.04),0 12px 26px -18px rgba(120,40,70,.35);
-  --sh2:inset 0 1px 0 rgba(255,255,255,.85),0 2px 4px rgba(59,26,43,.05),0 20px 36px -18px rgba(120,40,70,.45);
-  --glow:0 10px 22px -10px rgba(168,62,101,.7);
-  --spring:cubic-bezier(.3,1.5,.5,1);
-  --ease:cubic-bezier(.22,1,.36,1);
-}
+/* Biến màu, chữ, bóng: xem app/tokens.css (UI-01) */
 *{margin:0;padding:0;box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{background:#F2E8E4;font-family:var(--f2);font-size:16px;font-weight:500;line-height:1.5;color:var(--ink);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
@@ -286,3 +274,16 @@ select{font:inherit;font-weight:600;border:1px solid var(--line2);border-radius:
 .lv-act{position:sticky;bottom:0;display:flex;flex-direction:column;gap:6px;z-index:2}
 .lv-pts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}
 .lv-pts .k{padding:9px 6px}.lv-pts .num{font-size:25px;display:block}
+
+/* UI-06: khung chờ (components/Skel.tsx) */
+.skel{display:block;background:var(--blush2);opacity:.75;position:relative;overflow:hidden}
+.skel-card{display:flex;flex-direction:column}
+@media (prefers-reduced-motion:no-preference){
+  .skel::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.55) 50%,transparent 80%);transform:translateX(-100%);animation:skel 1.3s ease-in-out infinite}
+  @keyframes skel{to{transform:translateX(100%)}}
+}
+.boot{flex:1;display:flex;flex-direction:column;gap:14px;padding:24px 18px}
+.boot-msg{text-align:center;margin-top:4px}
+/* UX-04: dòng báo đã khôi phục nháp */
+.draft-note{padding:8px 12px;border-radius:14px;background:var(--blush);border:1.5px dashed var(--stitch)}
+.linkish{border:0;background:none;padding:4px 2px;font:700 14.5px/1 var(--f2);color:var(--rose-d);text-decoration:underline;cursor:pointer}

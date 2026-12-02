@@ -7,6 +7,7 @@ import Couple3D from '@/components/Couple3D'
 import { useApp } from '@/lib/ctx'
 import { daysTogether, ok } from '@/lib/util'
 import { SLOTS, SLOT_LABEL, VISUAL, lookFor, pts, swatch, type Char, type Item, type Slot, type Stats } from '@/lib/shop'
+import { ask } from '@/lib/toast'
 
 type Buy = { for_user: string; item_id: string }
 
@@ -67,7 +68,7 @@ export default function Level() {
   const run = async (fn: () => Promise<void>) => { if (busy) return; setBusy(true); try { await fn() } finally { setBusy(false) } }
   const pick = (sex: 'f' | 'm') => run(async () => { if (await ok(sb.rpc('pick_char', { p_sex: sex }), 'Không chọn được nhân vật')) await load() })
   const swap = () => run(async () => {
-    if (!confirm('Đổi chỗ hai nhân vật? Chỉ làm được khi chưa mua món nào.')) return
+    if (!await ask('Đổi chỗ hai nhân vật? Chỉ làm được khi chưa mua món nào.')) return
     if (await ok(sb.rpc('swap_chars'), 'Không đổi chỗ được')) await load()
   })
   const act = () => run(async () => {

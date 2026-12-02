@@ -5,6 +5,7 @@ import { sb } from '@/lib/supabase'
 import { useApp } from '@/lib/ctx'
 import { BGS, CATS, FONT, FRAMES, STICKERS, fit, fitText, findHoles, loadImg, loadPhoto, render, slotToItem, toTpl, uid, type Frame, type Item, type Sticker, type Tpl } from '@/lib/photobooth'
 import { assetRef, assetUrl, putPair, removePb, signPb } from '@/lib/pbstore'
+import { ask } from '@/lib/toast'
 
 type Pic = { id: string; url: string; iw: number; ih: number }
 type Drag = { t: 'move' | 'size' | 'rot' | 'pan'; id: string; sx: number; sy: number; it: Item }
@@ -185,7 +186,7 @@ export default function Photobooth() {
     } catch (e: any) { if (made) await removePb([made.image_path, made.thumb_path]); setMsg('Không lưu được mẫu: ' + (e?.message ?? '')) } finally { setBusy(false) }
   }
   const delTpl = async (t: any) => {
-    if (!confirm(`Xóa mẫu “${t.name}”? Bài đăng của mẫu này ở Góc Photobooth và các bình luận cũng sẽ mất.`)) return
+    if (!await ask(`Xóa mẫu “${t.name}”? Bài đăng của mẫu này ở Góc Photobooth và các bình luận cũng sẽ mất.`)) return
     const mine = (x: any) => [x.data?.overlay, x.data?.bgImg].filter((r: any) => r && !r.startsWith('/'))
     const others = new Set(tpls.filter(x => x.id !== t.id).flatMap(mine))      // frame tự tải lên có thể đang dùng chung với mẫu khác
     const { error } = await sb.from('pb_templates').delete().eq('id', t.id)
@@ -196,7 +197,7 @@ export default function Photobooth() {
   }
   const postResult = async () => {
     const title = nm.trim(); if (!title) { setMsg('Đặt tên cho bài đăng nhé.'); return }
-    if (items.some(i => i.k === 'photo' && !i.src) && !confirm('Còn ô ảnh trống. Vẫn đăng?')) return
+    if (items.some(i => i.k === 'photo' && !i.src) && !await ask('Còn ô ảnh trống. Vẫn đăng?')) return
     setBusy(true)
     let made: { image_path: string; thumb_path: string } | null = null
     try {

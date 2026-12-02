@@ -7,6 +7,8 @@ import Head from '@/components/Head'
 import CapsuleForm from '@/components/CapsuleForm'
 import Lightbox, { LbItem } from '@/components/Lightbox'
 import { ok } from '@/lib/util'
+import { ask } from '@/lib/toast'
+import { SkelList } from '@/components/Skel'
 
 type Cap = { id: string; author: string; teaser: string | null; unlock_at: string; photo_count: number; opened_at: string | null; created_at: string }
 type Shown = { body: string; urls: string[] }
@@ -57,7 +59,7 @@ export default function Capsule() {
   }
 
   async function remove(c: Cap) {
-    if (!confirm('Xóa hộp thời gian này? Thư và ảnh bên trong sẽ mất, không khôi phục được.')) return
+    if (!await ask('Xóa hộp thời gian này? Thư và ảnh bên trong sẽ mất, không khôi phục được.')) return
     setBusy(c.id); setNote('')
     try {
       const { data } = await sb.from('capsule_contents').select('photo_paths').eq('capsule_id', c.id).maybeSingle()
@@ -108,7 +110,7 @@ export default function Capsule() {
     <div className="b">
       <button className="btn" onClick={() => setForm(true)}>Chôn hộp mới</button>
       {note && <div className="k pe s" role="status">{note}</div>}
-      {loading && <div className="s">Đang tải…</div>}
+      {loading && <SkelList n={2} lines={2} label="Đang tải hộp thời gian" />}
       {failed && <div className="k pe s" role="alert">Không tải được các hộp. Nếu chưa chạy supabase/phase12.sql thì hãy chạy file đó trước, hoặc kiểm tra mạng.</div>}
       {ready.length > 0 && <><b>Mở được rồi</b>{ready.map(c => card(c, 'ready'))}</>}
       {wait.length > 0 && <><b>Đang chờ</b>{wait.map(c => card(c, 'wait'))}</>}

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { GameProps } from '@/lib/games/types'
 import { WORDS, rnd, sample } from '@/lib/games/content'
 import { Scores } from './ui'
+import { ask } from '@/lib/toast'
 
 type Stroke = { id: string; color: string; w: number; pts: [number, number][] }
 const COLORS = ['#3B1A2B', '#C45379', '#E58AA8', '#B8925A', '#4A7FB0', '#4C9A6A', '#F2B84B']
@@ -128,7 +129,7 @@ export default function VeDoan({ g, me, partnerId, pn, secret, act, busy, ch }: 
         {(st.guesses as string[])?.length > 0 && <div className="gm-chips">{[...st.guesses].reverse().map((t: string, i: number) => <span key={i} className="pill" style={{ opacity: .7 }}>{t}</span>)}</div>}
       </div>}
       {iDraw && st.phase === 'draw' && (st.guesses as string[])?.length > 0 && <div className="gm-sub">{pn} đã đoán: {[...st.guesses].reverse().slice(0, 5).join(', ')}</div>}
-      {st.phase === 'draw' && playing && <button className="btn ghost" disabled={busy} onClick={() => { if (confirm('Bỏ qua từ này và xem đáp án? Lượt này sẽ không ai được điểm.')) act('vd_giveup') }}>Bỏ qua từ này</button>}
+      {st.phase === 'draw' && playing && <button className="btn ghost" disabled={busy} onClick={async () => { if (await ask('Bỏ qua từ này và xem đáp án? Lượt này sẽ không ai được điểm.')) act('vd_giveup') }}>Bỏ qua từ này</button>}
       {st.phase === 'over' && st.last && <div className="k pe" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div className="gm-big">{st.last.ok ? (iDraw ? `${pn} đã đoán đúng! 🎉` : 'Bạn đoán đúng rồi! 🎉') : 'Hết lượt, chưa ai đoán được'}<br />Từ đó là: <b style={{ display: 'inline' }}>{st.last.word}</b></div>
         {playing && <button className="btn" disabled={busy} onClick={() => act('vd_next')}>{round >= st.rounds ? 'Xem kết quả' : 'Lượt tiếp theo (đổi người vẽ)'}</button>}

@@ -2,17 +2,7 @@
    Hồng là màu chủ đạo: nền caro gingham hồng sữa, thẻ trắng ngọc trai viền hồng, đường may nét đứt giữa các dòng.
    Nút dày, bấm thì lún xuống như nút bấm đồ chơi. Số ngày bên nhau là một huy hiệu rosette có ruy băng, chú tim đội vương miện.
    Tệp này nạp SAU globals.css; tên class và tên biến giữ nguyên. */
-:root{
-  --f1:'Mali','Quicksand',system-ui,sans-serif;
-  --f2:'Quicksand',system-ui,-apple-system,'Segoe UI',sans-serif;
-  --ink:#4A1D35;--ink2:#8A4E6C;--pink:#FF9DBF;--shadow:#F9CFE0;
-  --rose:#EE6A9C;--rose-d:#C93C77;--blush:#FFE9F1;--blush2:#FFD3E3;--peach:#FFEBDD;--lav:#F3E8FF;
-  --gold:#F2B33D;--gold-d:#C93C77;--gold-l:#F9CFE0;--cream:#FFF2F7;--pearl:#FFFAFC;--stitch:#F5B9D0;
-  --line:rgba(201,60,119,.14);--line2:rgba(201,60,119,.3);
-  --sh1:0 3px 0 #F9CFE0;--sh2:0 4px 0 #F6BCD3;--glow:none;
-  --spring:cubic-bezier(.3,1.5,.5,1);--ease:cubic-bezier(.2,.9,.25,1);
-  --gh:repeating-linear-gradient(0deg,rgba(238,106,156,.07) 0 14px,transparent 14px 28px),repeating-linear-gradient(90deg,rgba(238,106,156,.07) 0 14px,transparent 14px 28px);
-}
+/* Biến màu, chữ, bóng: xem app/tokens.css (UI-01) */
 body{background:#F8DDE8;font-weight:500}
 ::selection{background:var(--blush2);color:var(--ink)}
 input[type=range],input[type=checkbox],input[type=radio],progress{accent-color:var(--rose-d)}

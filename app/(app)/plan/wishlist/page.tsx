@@ -8,6 +8,7 @@ import Lightbox from '@/components/Lightbox'
 import PlaceReview from '@/components/PlaceReview'
 import { sign } from '@/lib/media'
 import { ok } from '@/lib/util'
+import { toast } from '@/lib/toast'
 
 export default function Wishlist() {
   const { space } = useApp()
@@ -67,7 +68,7 @@ export default function Wishlist() {
             <button className="pill" onClick={async () => {
               // T10: xóa tệp ảnh trước (policy Storage còn thấy dòng tham chiếu nên người không phải chủ tệp cũng xóa được), rồi mới xóa quán
               const files = Array.from(new Set(ph.flatMap((m: any) => [m.path, m.thumb_path]).filter(Boolean))) as string[]
-              if (files.length) { const { error } = await sb.storage.from('media').remove(files); if (error) return alert('Không xóa được ảnh của quán: ' + error.message) }
+              if (files.length) { const { error } = await sb.storage.from('media').remove(files); if (error) return toast('Không xóa được ảnh của quán: ' + error.message) }
               if (!await ok(sb.from('wishlist_places').delete().eq('id', w.id), 'Không xóa được')) return
               load()
             }}>Xóa</button>
