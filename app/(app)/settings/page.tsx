@@ -12,9 +12,12 @@ import PwInput from '@/components/PwInput'
 import Avatar from '@/components/Avatar'
 import LockSettings from '@/components/LockSettings'
 import { authMsg, pwError } from '@/lib/auth'
+import { useTheme, type ThemePref } from '@/lib/theme'
+import NotifSettings from '@/components/NotifSettings'
 
 export default function Settings() {
   const { me, space, partner, reload } = useApp(); const r = useRouter()
+  const [theme, setTheme] = useTheme()
   const [name, setName] = useState(me.display_name ?? ''); const [saved, setSaved] = useState(false); const [nameMsg, setNameMsg] = useState('')
   const [avBusy, setAvBusy] = useState(false); const [avMsg, setAvMsg] = useState<{ good: boolean; text: string } | null>(null); const file = useRef<HTMLInputElement>(null)
   const [sd, setSd] = useState<string>(space.start_date ?? ''); const [sdMsg, setSdMsg] = useState<{ good: boolean; text: string } | null>(null); const [sdBusy, setSdBusy] = useState(false)
@@ -141,6 +144,13 @@ export default function Settings() {
         {push === 'off' && <button className="pill" onClick={enablePush}>Bật thông báo</button>}
         {push === 'on' && <button className="pill" onClick={disablePush}>Tắt thông báo</button>}
         {pushMsg && <div className="s" role="alert">{pushMsg}</div>}</div>
+      <NotifSettings />
+      <div className="k" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}><b>Giao diện</b>
+        <div className="seg" role="radiogroup" aria-label="Chế độ sáng tối">
+          {([['light', '☀️ Sáng'], ['dark', '🌙 Tối'], ['auto', '📱 Theo máy']] as [ThemePref, string][]).map(([v, l]) =>
+            <button key={v} role="radio" aria-checked={theme === v} className={`pill${theme === v ? ' on' : ''}`} onClick={() => setTheme(v)}>{l}</button>)}
+        </div>
+        <div className="s">"Theo máy" tự chuyển tối khi điện thoại đang ở chế độ tối. Chỉ áp dụng cho máy này.</div></div>
       <LockSettings uid={me.id} name={me.display_name ?? ''} />
       <form className="k" style={{ display: 'flex', flexDirection: 'column', gap: 10 }} onSubmit={e => { e.preventDefault(); changePw() }}>
         <b>Đổi mật khẩu</b>

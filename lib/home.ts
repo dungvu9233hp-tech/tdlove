@@ -1,11 +1,12 @@
 'use client'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { sb } from '@/lib/supabase'
 import { todayStr } from '@/lib/profile'
 
 // UX-01: dữ liệu Trang chủ lấy bằng MỘT lời gọi home_summary (phase27.sql).
 // Kết quả lần trước được giữ trong máy (theo từng tài khoản) để mở app là thấy số liệu ngay, rồi làm mới ở nền.
 // Chưa chạy phase27.sql thì tự quay về cách cũ (các truy vấn riêng lẻ), app vẫn chạy.
+// Một kho dùng chung: Trang chủ và thanh điều hướng (chấm đỏ có số) cùng đọc, chỉ gọi máy chủ một lần.
 export type Memo = { kind: 'diary' | 'moment'; id: string; title: string; day: string; author: string | null; is_private: boolean }
 export type HomeData = {
   unread: number
@@ -48,21 +49,36 @@ async function legacy(uid: string, today: string): Promise<HomeData> {
   }
 }
 
-export function useHome(uid: string) {
-  const [data, setData] = useState<HomeData | null>(() => typeof window === 'undefined' ? null : read(uid))
-  const [fresh, setFresh] = useState(false)
-  const load = useCallback(async () => {
+// ---- kho dùng chung ----
+let cur: { uid: string; data: HomeData | null } = { uid: '', data: null }
+const subs = new Set<() => void>()
+let inflight: Promise<void> | null = null, lastAt = 0
+const set = (uid: string, data: HomeData | null) => { cur = { uid, data }; subs.forEach(f => f()) }
+
+export async function reloadHome(uid: string, force = false) {
+  if (inflight) return inflight
+  if (!force && Date.now() - lastAt < 2000) return
+  inflight = (async () => {
     const today = todayStr()
     const r = await sb.rpc('home_summary', { d: today })
-    const d: HomeData = !r.error && r.data ? r.data as HomeData : await legacy(uid, today)
     if (r.error && r.error.code !== 'PGRST202') console.warn('home_summary', r.error.message)   // PGRST202 = chưa có hàm
-    setData(d); setFresh(true); write(uid, d)
-  }, [uid])
-  useEffect(() => { load() }, [load])
+    const d: HomeData = !r.error && r.data ? r.data as HomeData : await legacy(uid, today)
+    lastAt = Date.now(); set(uid, d); write(uid, d)
+  })().catch(e => console.warn('home', e)).finally(() => { inflight = null })
+  return inflight
+}
+
+// Sửa số đếm ngay trên máy (ví dụ vừa đọc hết tin) mà không cần gọi lại máy chủ
+export function patchHome(p: Partial<HomeData>) { if (cur.data) { const d = { ...cur.data, ...p }; set(cur.uid, d); write(cur.uid, d) } }
+
+export function useHome(uid: string) {
+  if (cur.uid !== uid && typeof window !== 'undefined') cur = { uid, data: read(uid) }
+  const data = useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f) } }, () => cur.uid === uid ? cur.data : null, () => null)
+  useEffect(() => { reloadHome(uid) }, [uid])
   // quay lại app thì làm mới (tin mới, clip mới…)
   useEffect(() => {
-    const v = () => { if (document.visibilityState === 'visible') load() }
+    const v = () => { if (document.visibilityState === 'visible') reloadHome(uid) }
     document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v)
-  }, [load])
-  return { data, fresh, reload: load }
+  }, [uid])
+  return { data, reload: () => reloadHome(uid, true) }
 }

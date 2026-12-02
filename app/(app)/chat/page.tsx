@@ -10,6 +10,8 @@ import { gifCols, gifOf, type GifRef } from '@/lib/gif'
 import { GifImg, GifPanel } from '@/components/Gif'
 import { toast } from '@/lib/toast'
 import { useDraft } from '@/lib/draft'
+import { patchHome } from '@/lib/home'
+import { takeShared } from '@/lib/shared'
 
 const PAGE = 50
 const MAX_VIDEO = 50 * 1048576          // gói Supabase miễn phí chỉ nhận tối đa 50 MB mỗi file
@@ -27,6 +29,16 @@ export default function Chat() {
   const { me, space, partner } = useApp()
   const [msgs, set] = useState<any[]>([]); const [t, setT] = useState('')
   const draft = useDraft(`${me.id}:chat`, t, setT, '')   // UX-04
+  // UX-02: /chat?shared=1 gửi luôn ảnh/video vừa chia sẻ vào app; /chat?text=… điền sẵn chữ để bấm gửi
+  const sharedDone = useRef(false)
+  useEffect(() => {
+    if (sharedDone.current) return
+    const q = new URLSearchParams(location.search), txt = q.get('text')
+    if (!q.get('shared') && !txt) return
+    sharedDone.current = true; window.history.replaceState(null, '', location.pathname)
+    if (txt) setT(txt)
+    const f = takeShared(); if (f.length) sendFiles(f)
+  }) // eslint-disable-line react-hooks/exhaustive-deps
   const [more, setMore] = useState(false); const [loadingOld, setLoadingOld] = useState(false)
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [sel, setSel] = useState<string | null>(null)          // tin đang chọn (hiện thả cảm xúc, trả lời)
@@ -43,6 +55,7 @@ export default function Chat() {
   // Phải await: query builder của Supabase chỉ gửi request khi được await/then
   const markSeen = async () => {
     const { error } = await sb.from('messages').update({ seen_at: new Date().toISOString() }).neq('sender', me.id).is('seen_at', null)
+    if (!error) patchHome({ unread: 0 })   // chấm số trên tab Chat tắt ngay
     if (error) console.error('markSeen', error.message)
   }
   // Link ảnh/video/thoại là link ký có thời hạn; ký một lượt cho các tệp chưa có link
@@ -131,7 +144,7 @@ export default function Chat() {
     () => toast('Không lấy được vị trí. Hãy cho phép truy cập vị trí.'), { enableHighAccuracy: true })
 
   // CHAT-02: gửi ảnh (nén trước khi tải) và video ngắn
-  async function sendFiles(list: FileList | null) {
+  async function sendFiles(list: FileList | File[] | null) {
     const files = Array.from(list ?? []).slice(0, 5); if (file.current) file.current.value = ''
     for (const f of files) {
       try {

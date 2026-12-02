@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { sb } from '@/lib/supabase'
 import { useHome } from '@/lib/home'
 import { SkelCard } from '@/components/Skel'
+import { SECTIONS, badgeOf } from '@/lib/sections'
 import { useApp } from '@/lib/ctx'
 import Head, { Heart } from '@/components/Head'
 import Avatar from '@/components/Avatar'
@@ -23,6 +24,13 @@ export default function Home() {
   const unread = h?.unread ?? 0, plan = h?.plan ?? null, latest = h?.latest ?? null, specials = h?.specials ?? []
   const memo = h?.memo ?? [], cap = { ready: h?.cap_ready ?? 0, wait: h?.cap_wait ?? 0 }, fun = h?.clips ?? 0, gm = h?.games ?? 0
   const day = space.start_date ? daysTogether(space.start_date) : null
+  const pn = partner?.display_name ?? 'người ấy'
+  const waiting = [
+    unread > 0 && { href: '/chat', icon: '💬', t: `${unread} tin nhắn mới`, s: `Từ ${pn}` },
+    cap.ready > 0 && { href: '/capsule', icon: '💌', t: `${cap.ready} hộp thời gian mở được`, s: 'Tới ngày mở rồi, vào xem nhé!' },
+    gm > 0 && { href: '/games', icon: '🎲', t: `${gm} ván đang chờ bạn`, s: `${pn} đã đi nước rồi đó` },
+    fun > 0 && { href: '/fun', icon: '🎬', t: `${fun} clip mới`, s: `${pn} gửi cho bạn` },
+  ].filter(Boolean) as { href: string; icon: string; t: string; s: string }[]
   // Mốc/kỷ niệm gần nhất (kể cả hôm nay): mốc ngày, kỷ niệm tháng/năm và ngày đặc biệt tự đặt
   const next = (() => {
     const t0 = midnight(), c: { t: string; n: number }[] = []
@@ -56,22 +64,24 @@ export default function Home() {
         <div className="couple-names">{me.display_name}<i>{'&'}</i>{partner.display_name}</div></div>}
       {!partner && <div className="k pe"><b>Mời người ấy vào Space</b>{expired ? <div className="s">Mã mời đã hết hạn.</div> : <><div className="s">Mã mời: <span style={{ fontSize: 22, userSelect: 'all' }}>{space.invite_code}</span></div><div className="s">Dùng một lần, hết hạn sau 24 giờ</div></>}<button className="pill" style={{ marginTop: 8 }} onClick={renew}>Tạo mã mới</button></div>}
       {!space.start_date && <label className="k li"><b>Hai đứa bắt đầu yêu từ ngày nào?</b><input type="date" min="1950-01-01" max={todayStr()} onChange={e => e.target.value && setDate(e.target.value)} /></label>}
-      {!h && <><SkelCard lines={1} /><SkelCard lines={1} /><SkelCard lines={4} /></>}
+      {!h && <><SkelCard lines={2} /><SkelCard lines={1} /><SkelCard lines={3} /></>}
+      {/* UI-04: mọi việc đang chờ mình gom vào một thẻ, chỉ hiện khi có việc */}
+      {waiting.length > 0 && <div className="k pk lst wait-k" role="region" aria-label="Đang chờ bạn">
+        <b className="wait-h">Đang chờ bạn</b>
+        {waiting.map(w => <Link key={w.href} href={w.href} className="rowl"><span className="wait-ic" aria-hidden="true">{w.icon}</span><div><b>{w.t}</b><div className="s">{w.s}</div></div><i className="pulse" aria-hidden="true" /></Link>)}
+      </div>}
       {next && <Link href="/special" className="k pk hero-k"><div><b>{next.n === 0 ? `Hôm nay: ${next.t} 🎉` : `Sắp tới: ${next.t}`}</b><div className="s">{next.n === 0 ? 'Chúc mừng hai đứa!' : `Còn ${next.n} ngày nữa`}</div></div>{next.n > 0 && <div className="big" aria-hidden="true"><span className="num">{next.n}</span><span>ngày</span></div>}</Link>}
-      {latest && <Link href={`/moments?open=${latest.id}`} className="k hero-k"><div><b>Moment mới nhất: {latest.title}</b><div className="s">{new Date(latest.taken_on + 'T00:00:00').toLocaleDateString('vi-VN')}{latest.place ? ` · ${latest.place}` : ''}</div></div></Link>}
       {plan && <Link href={`/plan/${plan.id}`} className="k pe hero-k"><div><b>Sắp đi: {plan.name}</b><div className="s">{plan.start_date ? new Date(plan.start_date).toLocaleDateString('vi-VN') : 'Chưa chọn ngày'}</div></div></Link>}
-      {memo.length > 0 && <div className="k li"><b>Ngày này năm trước</b>{memo.map(m => <Link key={m.kind + m.id} href={m.kind === 'diary' ? `/diary?month=${m.day.slice(0, 7)}` : `/moments?open=${m.id}`} className="s" style={{ display: 'block' }}>{m.kind === 'diary' ? (m.is_private ? '🔒' : '📓') : '📷'} {m.day.slice(0, 4)}: {m.title}</Link>)}{memo.some(m => m.kind === 'moment') && <Link href="/moments?memories=1" className="pill on" style={{ marginTop: 8 }}>▶ Xem lại ảnh</Link>}</div>}
-      <div className="k lst">
-        <Link href="/diary" className="rowl"><div><b>Nhật ký</b><div className="s">Viết cho nhau</div></div></Link>
-        <Link href="/special" className="rowl"><div><b>Ngày đặc biệt</b><div className="s">Mốc kỷ niệm</div></div></Link>
-        <Link href="/capsule" className="rowl"><div><b>Hộp thời gian</b><div className="s">{cap.ready ? `${cap.ready} hộp mở được rồi, vào xem nhé!` : cap.wait ? `${cap.wait} hộp đang chờ ngày mở` : 'Viết thư, hẹn ngày mở'}</div></div>{cap.ready > 0 && <i className="pulse" aria-hidden="true" />}</Link>
-        <Link href="/fun" className="rowl"><div><b>Giải trí</b><div className="s">{fun ? `${fun} clip mới từ ${partner?.display_name ?? 'người ấy'}, xem nhé!` : 'Clip TikTok hai đứa gửi nhau'}</div></div>{fun > 0 && <i className="pulse" aria-hidden="true" />}</Link>
-        <Link href="/games" className="rowl"><div><b>Trò chơi</b><div className="s">{gm ? `${gm} ván đang chờ bạn, vào chơi nhé!` : 'Caro, phá thuyền, bài, vẽ và đoán…'}</div></div>{gm > 0 && <i className="pulse" aria-hidden="true" />}</Link>
-        <Link href="/chat" className="rowl"><div><b>{unread ? `${unread} tin mới` : 'Không có tin mới'}</b><div className="s">Từ {partner?.display_name ?? 'người ấy'}</div></div>{unread > 0 && <i className="pulse" aria-hidden="true" />}</Link>
-        <Link href="/moments" className="rowl"><div><b>Khoảnh khắc</b><div className="s">Lưu thêm một kỷ niệm</div></div></Link>
-        <Link href="/photobooth" className="rowl"><div><b>Photobooth</b><div className="s">Chọn frame, ghép ảnh, lưu mẫu để dùng lại</div></div></Link>
-        <Link href="/photobooth/gallery" className="rowl"><div><b>Góc Photobooth</b><div className="s">Đăng thành phẩm và mẫu, thả tim, bình luận</div></div></Link>
-      </div>
+      {memo.length > 0 && <div className="k li"><b>Ngày này năm trước</b>{memo.map(m => <Link key={m.kind + m.id} href={m.kind === 'diary' ? `/diary?month=${m.day.slice(0, 7)}` : `/moments?open=${m.id}`} className="s" style={{ display: 'block', padding: '4px 0' }}>{m.kind === 'diary' ? (m.is_private ? '🔒' : '📓') : '📷'} {m.day.slice(0, 4)}: {m.title}</Link>)}{memo.some(m => m.kind === 'moment') && <Link href="/moments?memories=1" className="pill on" style={{ marginTop: 8 }}>▶ Xem lại ảnh</Link>}</div>}
+      {latest && <Link href={`/moments?open=${latest.id}`} className="k hero-k"><div><b>Moment mới nhất: {latest.title}</b><div className="s">{new Date(latest.taken_on + 'T00:00:00').toLocaleDateString('vi-VN')}{latest.place ? ` · ${latest.place}` : ''}</div></div></Link>}
+      {/* UI-04: lưới lối tắt thay cho danh sách dài; đủ mọi khu nằm ở tab "Thêm" */}
+      <section className="k home-grid" aria-label="Góc của hai đứa">
+        <div className="home-grid-h"><b>Góc của hai đứa</b><Link href="/moments" className="pill">+ Lưu khoảnh khắc</Link></div>
+        <div className="more-grid">
+          {SECTIONS.filter(x => x.home).map(x => { const n = badgeOf(x, h); return <Link key={x.href} href={x.href} className={`more-it ${x.tint}`} aria-label={`${x.label}${n ? `, ${n} mới` : ''}`}>
+            <span className="more-ic" aria-hidden="true">{x.icon}</span><span className="more-l">{x.label}</span>{n > 0 && <span className="nav-badge" aria-hidden="true">{n}</span>}</Link> })}
+        </div>
+      </section>
     </div>
   </>
 }

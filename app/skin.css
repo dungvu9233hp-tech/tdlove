@@ -25,23 +25,23 @@ b{font-weight:700;font-variation-settings:normal}
 .k:focus-within{border-color:var(--rose);box-shadow:0 0 0 4px rgba(238,106,156,.22),var(--sh1)}
 a.k,button.k{transition:transform .18s var(--spring),box-shadow .18s}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){a.k:hover,button.k:hover{transform:none;box-shadow:var(--sh1)}.btn:hover:not(:disabled),.rb:hover{filter:none;transform:none}}
-@media (prefers-reduced-motion:no-preference){a.k:active,button.k:active{transform:translateY(3px);box-shadow:0 0 0 #F9CFE0}.btn:active:not(:disabled),.rb:active{transform:translateY(3px);box-shadow:0 1px 0 #8E2358}}
+@media (prefers-reduced-motion:no-preference){a.k:active,button.k:active{transform:translateY(3px);box-shadow:0 0 0 #F9CFE0}.btn:active:not(:disabled),.rb:active{transform:translateY(3px);box-shadow:0 1px 0 var(--fill-d)}}
 
 /* Nút dày, bấm lún xuống */
-.btn{border-radius:999px;background:var(--rose-d);color:#fff;box-shadow:0 4px 0 #8E2358;padding:13px 18px;font:700 16px/1.25 var(--f2);letter-spacing:.01em;transition:transform .12s,box-shadow .12s}
+.btn{border-radius:999px;background:var(--fill);color:var(--on-rose);box-shadow:0 4px 0 var(--fill-d);padding:13px 18px;font:700 16px/1.25 var(--f2);letter-spacing:.01em;transition:transform .12s,box-shadow .12s}
 .btn.ghost{background:var(--pearl);color:var(--rose-d);box-shadow:inset 0 0 0 1.5px #F5A9C6,0 4px 0 #F9CFE0}
 .btn:disabled{opacity:.5;box-shadow:none}
 .btn::after,.rb::after{content:none;animation:none}
-.rb{background:var(--rose-d);box-shadow:0 4px 0 #8E2358;font:700 15px var(--f2);transition:transform .12s,box-shadow .12s}
+.rb{background:var(--fill);box-shadow:0 4px 0 var(--fill-d);font:700 15px var(--f2);transition:transform .12s,box-shadow .12s}
 .pill,.chip{background:var(--pearl);border:1.5px solid var(--stitch);padding:5px 13px;font:700 14px/1.35 var(--f2);color:var(--ink)}
-.pill.on,.chip[aria-pressed=true]{background:var(--pink);border-color:var(--rose-d);color:var(--ink)}
+.pill.on,.chip[aria-pressed=true]{background:var(--sel);border-color:var(--rose-d);color:var(--ink)}
 .on{background:var(--blush2)}
-.btn:focus-visible,.pill:focus-visible,.rb:focus-visible,.nav a:focus-visible,a.k:focus-visible,button.k:focus-visible,.rowl:focus-visible,.lh-link:focus-visible{outline:3px solid var(--rose-d);outline-offset:2px}
+.btn:focus-visible,.pill:focus-visible,.rb:focus-visible,.nav a:focus-visible,.nav>button:focus-visible,a.k:focus-visible,button.k:focus-visible,.rowl:focus-visible,.lh-link:focus-visible{outline:3px solid var(--rose-d);outline-offset:2px}
 
 /* Thanh dưới: viên thuốc ngọc trai, bong bóng hồng nảy theo tab đang mở */
 .nav{margin:0 12px max(12px,env(safe-area-inset-bottom));padding:6px;background:var(--pearl);-webkit-backdrop-filter:none;backdrop-filter:none;border:1.5px solid var(--stitch);border-radius:28px;box-shadow:0 4px 0 #F9CFE0}
 .nav-ind{top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/5);border-radius:22px;background:var(--blush2);box-shadow:none;transition:transform .6s var(--spring),opacity .2s}
-.nav a{padding:8px 2px 6px;border-radius:22px;font:700 11px/1.2 var(--f2);color:var(--ink2)}
+.nav a,.nav>button{padding:8px 2px 6px;border-radius:22px;font:700 11px/1.2 var(--f2);color:var(--ink2)}
 .nav .a{color:var(--rose-d)}
 .nav .a svg{fill:var(--pink);transform:translateY(-1px) scale(1.08)}
 .fab{bottom:96px}
@@ -50,8 +50,8 @@ a.k,button.k{transition:transform .18s var(--spring),box-shadow .18s}
 .k.pk.me{background:var(--blush2);border-color:#F5A9C6}
 
 .mapbox{border:1.5px solid var(--stitch);border-radius:22px;box-shadow:var(--sh1)}
-.pin{border:2px solid #fff;box-shadow:0 0 0 2px var(--rose-d);background:var(--blush2)}.pin.on{background:var(--pink)}
-.av{border:2px solid #fff;box-shadow:0 0 0 2px var(--rose-d);background:var(--lav)}.av.on{background:var(--pink)}
+.pin{border:2px solid #fff;box-shadow:0 0 0 2px var(--rose-d);background:var(--blush2)}.pin.on{background:var(--sel)}
+.av{border:2px solid #fff;box-shadow:0 0 0 2px var(--rose-d);background:var(--lav)}.av.on{background:var(--sel)}
 .grid .th,.mgrid .th{border-radius:14px}
 .strip img{border-radius:16px}
 .dots i{border-color:var(--rose-d)}.dots i.f{background:var(--rose);transform:scale(1.12)}
@@ -128,7 +128,7 @@ a.k,button.k{transition:transform .18s var(--spring),box-shadow .18s}
 .moment-card:hover{transform:none}
 .moment-card>b,.memory-list-item>div:first-child>div>div:first-child{color:var(--ink)}
 .moment-card>div:not(.moment-media-grid){color:var(--ink2)}
-.map-mode-tabs .pill.on,.memory-filter-chip.on,.moments-albums .pill.on{background:var(--pink);border-color:var(--rose-d);color:var(--ink)}
+.map-mode-tabs .pill.on,.memory-filter-chip.on,.moments-albums .pill.on{background:var(--sel);border-color:var(--rose-d);color:var(--ink)}
 .map-mode-tabs .pill:not(.on),.memory-filter-chip,.moments-albums .pill{background:var(--pearl);color:var(--ink2)}
 .memory-timeline input[type=range]{accent-color:var(--rose-d)}
 .moment-day-label{background:var(--blush2)!important;border:1.5px solid var(--stitch);border-radius:999px;color:var(--ink)!important;box-shadow:none;backdrop-filter:none}

@@ -8,13 +8,17 @@ import '@fontsource/mali/700.css'
 import './tokens.css'
 import './globals.css'
 import './skin.css'
+import './dark.css'
 import Sw from '@/components/Sw'
 import Toaster from '@/components/Toaster'
+import { THEME_BOOT, THEME_COLORS } from '@/lib/theme'
 export const metadata: Metadata = { title: 'tdlove', description: 'Góc nhỏ của hai đứa mình', manifest: '/manifest.webmanifest', robots: { index: false, follow: false }, icons: { icon: '/icons/icon-192.png', apple: '/icons/apple-touch-icon.png' } }
-export const viewport: Viewport = { themeColor: '#FFF2F7', width: 'device-width', initialScale: 1 }
+export const viewport: Viewport = { themeColor: THEME_COLORS.light, width: 'device-width', initialScale: 1 }
 
 export default function Root({ children }: { children: React.ReactNode }) {
-  return <html lang="vi">
+  // suppressHydrationWarning: data-theme do THEME_BOOT đặt trước khi React chạy
+  return <html lang="vi" suppressHydrationWarning>
+    <head><script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} /></head>
     <body>{children}<Toaster /><Sw /></body>
   </html>
 }

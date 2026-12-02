@@ -11,8 +11,9 @@ type Item = { id: string; file: File; kind: 'image' | 'video'; url: string; stat
 const uid = () => crypto.randomUUID()
 
 // Tạo mới hoặc sửa một Moment (MOM-01, MOM-02, MOM-03, MOM-05, MOM-06, MOM-11)
-export default function MomentForm({ space, moment, plans, albums, onClose, onDone, onAlbumCreated }: {
+export default function MomentForm({ space, moment, plans, albums, onClose, onDone, onAlbumCreated, initialFiles }: {
   space: any; moment?: any; plans: any[]; albums: any[]; onClose: () => void; onDone: () => void; onAlbumCreated: (a: any) => void
+  initialFiles?: File[]   // UX-02: ảnh/video nhận từ bảng Chia sẻ của điện thoại
 }) {
   const edit = !!moment
   const today = todayStr()
@@ -37,6 +38,7 @@ export default function MomentForm({ space, moment, plans, albums, onClose, onDo
 
   useEffect(() => { sign(old.map((m: any) => m.thumb_path ?? (m.kind === 'image' ? m.path : null))).then(setOldUrl) }, [old])
   useEffect(() => () => { itemsRef.current.forEach(i => URL.revokeObjectURL(i.url)) }, [])
+  useEffect(() => { if (initialFiles?.length) onFiles(initialFiles) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {   // đang tải lên thì cảnh báo khi người dùng định rời trang
     if (!busy) return
     const h = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }
@@ -45,7 +47,7 @@ export default function MomentForm({ space, moment, plans, albums, onClose, onDo
 
   const patch = (id: string, p: Partial<Item>) => setItems(a => a.map(x => x.id === id ? { ...x, ...p } : x))
 
-  async function onFiles(list: FileList | null) {
+  async function onFiles(list: FileList | File[] | null) {
     const files = Array.from(list ?? []); if (!files.length) return
     setCheck(true); const msg: string[] = [], add: Item[] = []
     let room = MAX_FILES - total

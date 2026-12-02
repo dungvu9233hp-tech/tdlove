@@ -48,8 +48,14 @@ Deno.serve(async (req) => {
   }
 
   for (const sp of spaces ?? []) {
-    const { data: subs } = await admin.from('push_subscriptions').select('endpoint,p256dh,auth,user_id').eq('space_id', sp.id)
-    if (!subs?.length) continue
+    const { data: all } = await admin.from('push_subscriptions').select('endpoint,p256dh,auth,user_id').eq('space_id', sp.id)
+    // UX-10 (phase27.sql): bỏ người đã tắt nhóm "Nhắc kỷ niệm" hoặc đang trong giờ yên tĩnh; chưa có hàm thì gửi như cũ
+    const ok = new Map<string, boolean>()
+    for (const id of new Set((all ?? []).map(s => s.user_id))) {
+      const { data, error } = await admin.rpc('notif_allowed', { uid: id, grp: 'anniv' }); ok.set(id, error ? true : data !== false)
+    }
+    const subs = (all ?? []).filter(s => ok.get(s.user_id))
+    if (!subs.length) continue
     const { data: sd } = await admin.from('special_dates').select('name,on_date,yearly').eq('space_id', sp.id)
     const notes: string[] = []
     for (const off of REMIND) {

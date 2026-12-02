@@ -4,6 +4,8 @@
 --  phase13: clips, phase24: games).
 -- Cách chạy: xem README, mục "Kiểm thử SQL của v2".
 
+do $$ begin if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin; end if; end $$;
+
 create table plans(id uuid primary key default gen_random_uuid(), space_id uuid not null, name text not null,
   status text not null default 'Ý tưởng', start_date date, end_date date, created_at timestamptz default now());
 alter table plans enable row level security;

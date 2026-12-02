@@ -29,3 +29,38 @@ language sql stable security invoker set search_path = public as $$
   ) $$;
 revoke all on function home_summary(date) from public, anon;
 grant execute on function home_summary(date) to authenticated;
+
+-- ============================================================
+-- UX-10: cài đặt thông báo theo loại + giờ yên tĩnh, mỗi người một dòng.
+-- off = các NHÓM đã tắt: chat, moments, fun, games, photobooth, love (chạm, câu hỏi, tâm trạng), anniv (nhắc kỷ niệm).
+-- Cuộc gọi không tắt được và vẫn đổ chuông trong giờ yên tĩnh. Giờ yên tĩnh tính theo giờ Việt Nam; quiet_from > quiet_to là qua đêm.
+-- Edge Function push / anniversary đọc bảng này bằng service_role trước khi gửi.
+-- ============================================================
+create table if not exists notif_prefs(
+  user_id uuid primary key default auth.uid() references auth.users on delete cascade,
+  off text[] not null default '{}',
+  quiet_from time, quiet_to time,
+  updated_at timestamptz not null default now(),
+  constraint notif_prefs_groups check (off <@ array['chat','moments','fun','games','photobooth','love','anniv']),
+  constraint notif_prefs_quiet check ((quiet_from is null) = (quiet_to is null)));
+alter table notif_prefs enable row level security;
+drop policy if exists np_own on notif_prefs;
+create policy np_own on notif_prefs for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+revoke all on notif_prefs from anon;
+grant select, insert, update, delete on notif_prefs to authenticated;
+
+-- Có nên gửi thông báo nhóm `grp` cho người `uid` lúc này không? (dùng chung cho push và anniversary)
+create or replace function notif_allowed(uid uuid, grp text, at timestamptz default now())
+returns boolean language sql stable security definer set search_path = public as $$
+  select case
+    when grp = 'call' then true
+    when p.user_id is null then true
+    when grp = any(p.off) then false
+    when p.quiet_from is null then true
+    else not (case when p.quiet_from <= p.quiet_to
+                   then (at at time zone 'Asia/Ho_Chi_Minh')::time >= p.quiet_from and (at at time zone 'Asia/Ho_Chi_Minh')::time < p.quiet_to
+                   else (at at time zone 'Asia/Ho_Chi_Minh')::time >= p.quiet_from or (at at time zone 'Asia/Ho_Chi_Minh')::time < p.quiet_to end)
+  end
+  from (select uid as id) x left join notif_prefs p on p.user_id = x.id $$;
+revoke all on function notif_allowed(uuid, text, timestamptz) from public, anon, authenticated;
+grant execute on function notif_allowed(uuid, text, timestamptz) to service_role;

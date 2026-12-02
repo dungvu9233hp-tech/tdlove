@@ -248,6 +248,17 @@ Các thay đổi của v2 làm theo 4 giai đoạn trong SRS. Phần SQL nằm �
 - **Lưu nháp** (UX-04): ô Chat, bài nhật ký mới và thư Hộp thời gian tự lưu nháp trong máy; mở lại thấy dòng "Đã mở lại bản nháp chưa lưu · Bỏ nháp".
 - **Dọn dự án** (NFR-08): các tệp `.patch`, script vá cũ và PDF yêu cầu chuyển vào `docs/`; thêm `npm run typecheck` và GitHub Actions (`.github/workflows/build.yml`) chạy kiểm tra kiểu + build mỗi lần push.
 
+### Giai đoạn 2: Điều hướng, chế độ tối, chia sẻ, thông báo
+
+- **Chế độ tối "Đêm hồng"** (UI-03): Cài đặt > Giao diện chọn Sáng / Tối / Theo máy (lưu ở từng máy). Màu tối nằm ở cuối `app/tokens.css`, phần ghi đè những chỗ còn viết cứng màu ở `app/dark.css`. Màn hình mới chỉ cần dùng `var(--…)` là tự có chế độ tối.
+- **Thanh điều hướng mới** (UI-05): 4 tab (Trang chủ, Khoảnh khắc, Chat, Bản đồ) + tab **Thêm** mở bảng lưới mọi khu chức năng. Chấm đỏ có số trên tab Chat (tin chưa đọc) và tab Thêm (clip, ván, hộp thời gian đang chờ). Danh mục các khu nằm ở `lib/sections.ts`.
+- **Trang chủ mới** (UI-04): thẻ "Đang chờ bạn" gom tin nhắn, hộp thời gian, ván cờ, clip mới (chỉ hiện khi có việc), rồi mốc sắp tới, chuyến đi, ngày này năm trước, và lưới lối tắt "Góc của hai đứa" thay cho danh sách 9 dòng.
+- **Màu thanh trạng thái** (UI-11): `theme_color` trong manifest và trong trang dùng chung một màu, đổi theo sáng/tối.
+- **Chia sẻ vào tdlove** (UX-02): trên Android/máy tính, sau khi cài app ra màn hình chính, tdlove có trong bảng Chia sẻ. Link TikTok → gửi clip; ảnh/video → lưu thành Khoảnh khắc hoặc gửi qua Chat; link Google Maps → thêm vào Quán muốn thử; chữ khác → Chat. iPhone chưa hỗ trợ tính năng này cho web app (vẫn dùng Phím tắt như cũ).
+- **Cài đặt thông báo** (UX-10): Cài đặt > "Nhận thông báo đẩy về" bật/tắt từng nhóm (Tin nhắn, Khoảnh khắc, Gắn kết, Trò chơi, Giải trí, Photobooth, Nhắc kỷ niệm) và đặt giờ yên tĩnh. Cuộc gọi luôn được báo. Bài mới và bình luận ở Góc Photobooth giờ cũng có thông báo đẩy.
+
+Cài đặt cho giai đoạn 2: chạy lại `supabase/phase27.sql` (đã thêm bảng `notif_prefs`, hàm `notif_allowed`), rồi deploy lại hai hàm `supabase functions deploy push` và `supabase functions deploy anniversary`. Chưa deploy thì thông báo vẫn gửi như cũ, chỉ chưa tôn trọng cài đặt mới.
+
 ### Kiểm thử SQL của v2
 
 Tạo một database rỗng trên Postgres thường rồi chạy từ thư mục gốc dự án:

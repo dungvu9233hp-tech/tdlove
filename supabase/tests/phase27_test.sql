@@ -51,5 +51,31 @@ do $$ declare h jsonb := home_summary('2026-12-03'); begin
   raise notice 'home_summary RLS ok';
 end $$;
 reset role;
+
+-- ===== notif_prefs: chỉ đọc/ghi dòng của mình; notif_allowed tính đúng nhóm tắt và giờ yên tĩnh =====
+select t_as('aaaaaaaa-0000-0000-0000-000000000001');
+set role authenticated;
+insert into notif_prefs(off, quiet_from, quiet_to) values ('{games}', '22:00', '07:00');
+do $$ begin
+  begin insert into notif_prefs(user_id) values ('bbbbbbbb-0000-0000-0000-000000000002'); assert false, 'không được tạo cài đặt cho người khác';
+  exception when insufficient_privilege or check_violation then null; end;
+  begin update notif_prefs set off = '{bay}'; assert false, 'nhóm lạ phải bị chặn';
+  exception when check_violation then null; end;
+  begin perform notif_allowed('aaaaaaaa-0000-0000-0000-000000000001', 'chat'); assert false, 'người dùng không được gọi notif_allowed';
+  exception when insufficient_privilege then null; end;
+end $$;
+select t_as('bbbbbbbb-0000-0000-0000-000000000002');
+do $$ begin assert (select count(*) from notif_prefs) = 0, 'B không thấy cài đặt của A'; end $$;
+reset role;
+do $$ declare a uuid := 'aaaaaaaa-0000-0000-0000-000000000001'; b uuid := 'bbbbbbbb-0000-0000-0000-000000000002'; begin
+  assert notif_allowed(a, 'chat', '2026-12-03 05:00+00') , '12h trưa VN: chat được gửi';
+  assert not notif_allowed(a, 'games', '2026-12-03 05:00+00'), 'nhóm games đã tắt';
+  assert not notif_allowed(a, 'chat', '2026-12-03 16:30+00'), '23h30 VN: trong giờ yên tĩnh qua đêm';
+  assert not notif_allowed(a, 'chat', '2026-12-03 23:30+00'), '6h30 VN: vẫn yên tĩnh';
+  assert notif_allowed(a, 'chat', '2026-12-04 00:30+00'), '7h30 VN: hết yên tĩnh';
+  assert notif_allowed(a, 'call', '2026-12-03 16:30+00'), 'cuộc gọi luôn được';
+  assert notif_allowed(b, 'games', '2026-12-03 16:30+00'), 'chưa cài gì thì gửi hết';
+  raise notice 'notif_prefs ok';
+end $$;
 \i supabase/phase27.sql
 do $$ begin raise notice 'ALL phase27 tests passed'; end $$;

@@ -1,0 +1,25 @@
+// Danh mục mọi khu chức năng của app, dùng chung cho tab "Thêm" (UI-05) và lưới lối tắt ở Trang chủ (UI-04).
+// Thêm khu mới: thêm một dòng ở đây là nó hiện ở cả hai chỗ. `badge` là khóa số đếm trong HomeData (lib/home.ts).
+import type { HomeData } from '@/lib/home'
+
+export type Section = { href: string; label: string; icon: string; tint: string; hint: string; badge?: keyof HomeData; home?: boolean }
+
+export const SECTIONS: Section[] = [
+  { href: '/diary', label: 'Nhật ký', icon: '📓', tint: 'li', hint: 'Viết cho nhau', home: true },
+  { href: '/plan', label: 'Kế hoạch', icon: '🗓️', tint: 'pe', hint: 'Chuyến đi, buổi hẹn', home: true },
+  { href: '/games', label: 'Trò chơi', icon: '🎲', tint: 'li', hint: 'Caro, phá thuyền, bài, vẽ và đoán…', badge: 'games', home: true },
+  { href: '/fun', label: 'Giải trí', icon: '🎬', tint: 'pk', hint: 'Clip TikTok gửi nhau', badge: 'clips', home: true },
+  { href: '/capsule', label: 'Hộp thời gian', icon: '💌', tint: 'pe', hint: 'Viết thư, hẹn ngày mở', badge: 'cap_ready', home: true },
+  { href: '/photobooth', label: 'Photobooth', icon: '📸', tint: 'pk', hint: 'Ghép ảnh với frame, sticker', home: true },
+  { href: '/special', label: 'Ngày đặc biệt', icon: '🎉', tint: 'pk', hint: 'Mốc kỷ niệm' },
+  { href: '/photobooth/gallery', label: 'Góc Photobooth', icon: '🖼️', tint: 'li', hint: 'Thành phẩm và mẫu đã đăng' },
+  { href: '/plan/wishlist', label: 'Quán muốn thử', icon: '🍜', tint: 'pe', hint: 'Đánh giá, ảnh quán' },
+  { href: '/plan/wheel', label: 'Quay món', icon: '🎡', tint: 'pk', hint: 'Hôm nay ăn gì?' },
+  { href: '/level', label: 'Cấp độ', icon: '👑', tint: 'pe', hint: 'Nhân vật, điểm, cửa hàng' },
+  { href: '/settings', label: 'Cài đặt', icon: '⚙️', tint: 'li', hint: 'Hồ sơ, thông báo, giao diện' },
+]
+
+export const badgeOf = (s: Section, h: HomeData | null): number => {
+  if (!s.badge || !h) return 0
+  const v = h[s.badge]; return typeof v === 'number' ? v : 0
+}

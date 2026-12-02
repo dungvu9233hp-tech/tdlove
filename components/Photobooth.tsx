@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { sb } from '@/lib/supabase'
+import { notifyPartner } from '@/lib/push'
 import { useApp } from '@/lib/ctx'
 import { BGS, CATS, FONT, FRAMES, STICKERS, fit, fitText, findHoles, loadImg, loadPhoto, render, slotToItem, toTpl, uid, type Frame, type Item, type Sticker, type Tpl } from '@/lib/photobooth'
 import { assetRef, assetUrl, putPair, removePb, signPb } from '@/lib/pbstore'
@@ -178,7 +179,8 @@ export default function Photobooth() {
       }
       made = null
       if (pub) {
-        const { error } = await sb.from('pb_posts').insert({ space_id: me.space_id, kind: 'template', title: name, caption: cap.trim(), template_id: id })
+        const { data: post, error } = await sb.from('pb_posts').insert({ space_id: me.space_id, kind: 'template', title: name, caption: cap.trim(), template_id: id }).select('id').maybeSingle()
+        if (post?.id) notifyPartner('pb-post', `mẫu ${name}`, post.id)
         if (error && error.code !== '23505') setMsg('Đã lưu mẫu nhưng chưa đăng được: ' + error.message)      // 23505: mẫu này đã đăng rồi
       }
       setDlg(null); await loadTpls()
@@ -202,7 +204,8 @@ export default function Photobooth() {
     let made: { image_path: string; thumb_path: string } | null = null
     try {
       made = await putPair(me.space_id, me.id, await render(frame.W, frame.H, bg, bgImg, overlay, items, 1400))
-      const { error } = await sb.from('pb_posts').insert({ space_id: me.space_id, kind: 'result', title, caption: cap.trim(), ...made }); if (error) throw error
+      const { data: post, error } = await sb.from('pb_posts').insert({ space_id: me.space_id, kind: 'result', title, caption: cap.trim(), ...made }).select('id').single(); if (error) throw error
+      notifyPartner('pb-post', title, post?.id)   // UX-10: thông báo đẩy cho người ấy
       made = null; setDlg(null); setMsg('Đã đăng lên Góc Photobooth 💞')
     } catch (e: any) { if (made) await removePb([made.image_path, made.thumb_path]); setMsg('Không đăng được: ' + (e?.message ?? '')) } finally { setBusy(false) }
   }

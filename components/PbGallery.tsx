@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { sb } from '@/lib/supabase'
+import { notifyPartner } from '@/lib/push'
 import { useApp } from '@/lib/ctx'
 import { ok } from '@/lib/util'
 import { removePb, signPb } from '@/lib/pbstore'
@@ -119,6 +120,7 @@ function PostView({ post, me, name, viewing, onClose, onChanged }: { post: any; 
     setSending(true)
     const root = replyTo ? (replyTo.parent_id ?? replyTo.id) : null
     if (await ok(sb.from('pb_comments').insert({ post_id: post.id, space_id: post.space_id, parent_id: root, body }), 'Không gửi được bình luận')) {
+      notifyPartner('pb-comment', body, post.id)   // UX-10
       if (root) setExpanded(a => a.includes(root) ? a : [...a, root])
       setText(''); setReplyTo(null); await load(); onChanged()
     }

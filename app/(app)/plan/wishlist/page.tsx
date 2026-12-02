@@ -22,6 +22,11 @@ export default function Wishlist() {
     setUrls(await sign(rows.flatMap((w: any) => (w.wishlist_media ?? []).map((m: any) => m.thumb_path ?? m.path))))
   }, [])
   useEffect(() => { load() }, [load])
+  // UX-02: /plan/wishlist?name=… (từ bảng Chia sẻ Google Maps) điền sẵn tên quán
+  useEffect(() => {
+    const n = new URLSearchParams(location.search).get('name')
+    if (n) { setF(x => ({ ...x, name: n.slice(0, 80) })); window.history.replaceState(null, '', location.pathname) }
+  }, [])
   const upd = async (id: string, v: any) => { await ok(sb.from('wishlist_places').update(v).eq('id', id)); load() }
   async function save() {
     if (!f.name.trim()) return
