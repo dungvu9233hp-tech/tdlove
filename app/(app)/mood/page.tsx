@@ -43,11 +43,11 @@ export default function MoodPage() {
       {!err && <section className="k mood-cal" aria-label={`Lịch tâm trạng tháng ${m}/${y}`}>
         <div className="mood-h"><button className="pill" onClick={() => move(-1)} aria-label="Tháng trước">‹</button><b>Tháng {m}/{y}</b>
           <button className="pill" onClick={() => move(1)} disabled={ym >= today.slice(0, 7)} aria-label="Tháng sau">›</button></div>
-        <div className="mc-grid" role="grid">
-          {WD.map(w => <span key={w} className="mc-wd s" role="columnheader">{w}</span>)}
+        <div className="mc-grid">
+          {WD.map(w => <span key={w} className="mc-wd s" aria-hidden="true">{w}</span>)}
           {rows === null ? <div style={{ gridColumn: '1 / -1' }}><SkelCard lines={4} /></div> : cells.map((d, i) => d === null ? <span key={'e' + i} /> : (() => {
             const v = by[d], a = moodOf(v?.me?.mood), b = moodOf(v?.them?.mood)
-            return <button key={d} role="gridcell" className={`mc-day${d === today ? ' today' : ''}${sel === d ? ' sel' : ''}`} onClick={() => setSel(sel === d ? null : d)}
+            return <button key={d} className={`mc-day${d === today ? ' today' : ''}${sel === d ? ' sel' : ''}`} onClick={() => setSel(sel === d ? null : d)}
               aria-label={`Ngày ${+d.slice(8)}: bạn ${a?.l ?? 'chưa chọn'}, ${partner?.display_name ?? 'người ấy'} ${b?.l ?? 'chưa chọn'}`}>
               <span className="mc-n">{+d.slice(8)}</span><span className="mc-e" aria-hidden="true">{a?.e ?? '·'}{b?.e ?? '·'}</span></button>
           })())}

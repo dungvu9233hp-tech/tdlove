@@ -14,10 +14,12 @@ import LockSettings from '@/components/LockSettings'
 import { authMsg, pwError } from '@/lib/auth'
 import { useTheme, type ThemePref } from '@/lib/theme'
 import NotifSettings from '@/components/NotifSettings'
+import { seasonOn, setSeasonOn } from '@/components/Season'
 
 export default function Settings() {
   const { me, space, partner, reload } = useApp(); const r = useRouter()
   const [theme, setTheme] = useTheme()
+  const [season, setSeason] = useState(true); useEffect(() => { setSeason(seasonOn()) }, [])
   const [name, setName] = useState(me.display_name ?? ''); const [saved, setSaved] = useState(false); const [nameMsg, setNameMsg] = useState('')
   const [avBusy, setAvBusy] = useState(false); const [avMsg, setAvMsg] = useState<{ good: boolean; text: string } | null>(null); const file = useRef<HTMLInputElement>(null)
   const [sd, setSd] = useState<string>(space.start_date ?? ''); const [sdMsg, setSdMsg] = useState<{ good: boolean; text: string } | null>(null); const [sdBusy, setSdBusy] = useState(false)
@@ -150,7 +152,9 @@ export default function Settings() {
           {([['light', '☀️ Sáng'], ['dark', '🌙 Tối'], ['auto', '📱 Theo máy']] as [ThemePref, string][]).map(([v, l]) =>
             <button key={v} role="radio" aria-checked={theme === v} className={`pill${theme === v ? ' on' : ''}`} onClick={() => setTheme(v)}>{l}</button>)}
         </div>
-        <div className="s">"Theo máy" tự chuyển tối khi điện thoại đang ở chế độ tối. Chỉ áp dụng cho máy này.</div></div>
+        <div className="s">"Theo máy" tự chuyển tối khi điện thoại đang ở chế độ tối. Chỉ áp dụng cho máy này.</div>
+        <label className="np-row"><span><b className="np-l">Trang trí theo dịp</b><span className="s">Tết, Valentine, 8/3, 20/10, Giáng sinh, ngày kỷ niệm</span></span>
+          <input type="checkbox" role="switch" className="sw" checked={season} onChange={e => { setSeasonOn(e.target.checked); setSeason(e.target.checked) }} /></label></div>
       <LockSettings uid={me.id} name={me.display_name ?? ''} />
       <form className="k" style={{ display: 'flex', flexDirection: 'column', gap: 10 }} onSubmit={e => { e.preventDefault(); changePw() }}>
         <b>Đổi mật khẩu</b>

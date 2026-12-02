@@ -4,9 +4,11 @@ import { sb } from '@/lib/supabase'
 import { useHome } from '@/lib/home'
 import { SkelCard } from '@/components/Skel'
 import { SECTIONS, badgeOf } from '@/lib/sections'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import MoodCard from '@/components/MoodCard'
+import { liveStatus } from '@/components/Status'
+import { occasionOf, seasonOn } from '@/components/Season'
 import { BAD_MOODS, moodOf, sendNudge } from '@/lib/love'
 import { useApp } from '@/lib/ctx'
 import Head, { Heart } from '@/components/Head'
@@ -36,6 +38,11 @@ export default function Home() {
   const holdEnd = () => { clearTimeout(holdT.current); setHolding(false) }
   const myMood = h?.moods?.find(m => m.user_id === me.id) ?? null, theirMood = h?.moods?.find(m => m.user_id !== me.id) ?? null
   const daily = h?.daily
+  // UX-03: lối tắt "Chạm Nhớ em" trên icon app mở /?nudge=1
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('nudge') !== '1') return
+    window.history.replaceState(null, '', '/'); sendNudge(me.id).then(r => { if (r) toast.ok(`Đã chạm vào tim ${pn} 💗`) })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const waiting = [
     unread > 0 && { href: '/chat', icon: '💬', t: `${unread} tin nhắn mới`, s: `Từ ${pn}` },
     daily?.todo && { href: '/daily', icon: '💭', t: 'Câu hỏi hôm nay', s: daily.partner_done ? `${pn} trả lời rồi, trả lời để xem nhé!` : 'Trả lời trước để người ấy tò mò nào' },
@@ -63,7 +70,7 @@ export default function Home() {
   const setDate = async (v: string) => { const bad = startDateError(v); if (bad) { toast(bad); return }; if (await ok(sb.from('spaces').update({ start_date: v }).eq('id', space.id), 'Không lưu được ngày bắt đầu')) reload() }
 
   return <>
-    <Head t="tdlove"><NotifBell /><Link href="/settings" className="pill">Cài đặt</Link></Head>
+    <Head t="tdlove"><Link href="/search" className="pill" aria-label="Tìm kiếm">🔎</Link><NotifBell /><Link href="/settings" className="pill">Cài đặt</Link></Head>
     <div className="b stagger">
       <Link href="/level" className={`lh-link${holding ? ' holding' : ''}`} aria-label={`${day ? `${day} ngày bên nhau. ` : ''}Chạm để mở khu cấp độ, nhấn giữ để gửi một cú chạm cho ${pn}`}
         onPointerDown={holdStart} onPointerUp={holdEnd} onPointerLeave={holdEnd} onPointerCancel={holdEnd} onContextMenu={e => e.preventDefault()}
@@ -80,10 +87,11 @@ export default function Home() {
           <span className="av-wrap"><Avatar p={me} size={52} on />{moodOf(myMood?.mood) && <span className="av-mood" aria-label={`Bạn: ${moodOf(myMood?.mood)!.l}`}>{moodOf(myMood?.mood)!.e}</span>}</span>
           <Heart size={22} />
           <span className="av-wrap"><Avatar p={partner} size={52} />{moodOf(theirMood?.mood) && <span className="av-mood" aria-label={`${pn}: ${moodOf(theirMood?.mood)!.l}`}>{moodOf(theirMood?.mood)!.e}</span>}</span></div>
-        <div className="couple-names">{me.display_name}<i>{'&'}</i>{partner.display_name}</div></div>}
+        <div className="couple-names">{me.display_name}<i>{'&'}</i>{partner.display_name}</div>{liveStatus(partner) && <div className="s">{liveStatus(partner)!.e} {partner.display_name} {liveStatus(partner)!.l.toLowerCase()}</div>}</div>}
       {partner && h?.nudge_me !== undefined && <div className="s nudge-count">{(h.nudge_me ?? 0) + (h.nudge_partner ?? 0) > 0 ? `Hôm nay: bạn chạm ${h.nudge_me} · ${pn} chạm ${h.nudge_partner} 💗` : 'Nhấn giữ trái tim để chạm vào tim người ấy 💗'}</div>}
       {!partner && <div className="k pe"><b>Mời người ấy vào Space</b>{expired ? <div className="s">Mã mời đã hết hạn.</div> : <><div className="s">Mã mời: <span style={{ fontSize: 22, userSelect: 'all' }}>{space.invite_code}</span></div><div className="s">Dùng một lần, hết hạn sau 24 giờ</div></>}<button className="pill" style={{ marginTop: 8 }} onClick={renew}>Tạo mã mới</button></div>}
       {!space.start_date && <label className="k li"><b>Hai đứa bắt đầu yêu từ ngày nào?</b><input type="date" min="1950-01-01" max={todayStr()} onChange={e => e.target.value && setDate(e.target.value)} /></label>}
+      {seasonOn() && occasionOf(new Date(), space.start_date) && <div className="k pk season-tag"><b>{occasionOf(new Date(), space.start_date)!.t}</b></div>}
       {!h && <><SkelCard lines={2} /><SkelCard lines={1} /><SkelCard lines={3} /></>}
       {/* UI-04: mọi việc đang chờ mình gom vào một thẻ, chỉ hiện khi có việc */}
       {waiting.length > 0 && <div className="k pk lst wait-k" role="region" aria-label="Đang chờ bạn">

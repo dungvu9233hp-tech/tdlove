@@ -8,12 +8,12 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
-const KINDS = ['message', 'call', 'clip-react', 'clip-comment', 'together', 'game', 'moment', 'moment-comment', 'moment-reply', 'pb-post', 'pb-comment', 'nudge', 'daily', 'mood', 'bucket']
+const KINDS = ['message', 'call', 'clip-react', 'clip-comment', 'together', 'game', 'moment', 'moment-comment', 'moment-reply', 'pb-post', 'pb-comment', 'nudge', 'daily', 'mood', 'bucket', 'letter', 'letter-open', 'song']
 // Nhóm để người nhận bật/tắt trong Cài đặt > Thông báo
 const GROUP: Record<string, string> = {
   message: 'chat', call: 'call', 'clip-react': 'fun', 'clip-comment': 'fun', together: 'fun', game: 'games',
   moment: 'moments', 'moment-comment': 'moments', 'moment-reply': 'moments', 'pb-post': 'photobooth', 'pb-comment': 'photobooth',
-  nudge: 'love', daily: 'love', mood: 'love', bucket: 'love',
+  nudge: 'love', daily: 'love', mood: 'love', bucket: 'love', letter: 'love', 'letter-open': 'love', song: 'fun',
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const reply = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
@@ -51,6 +51,9 @@ Deno.serve(async req => {
       daily: { body: 'Đã trả lời câu hỏi hôm nay. Trả lời luôn để xem câu của người ta nhé!', url: '/daily', tag: 'daily' },
       mood: { body: t ? `Hôm nay ${t}. Hỏi thăm một câu nhé?` : 'Vừa cập nhật tâm trạng', url: '/chat', tag: 'mood' },
       bucket: { body: t ? `Thêm vào "Cùng nhau làm": ${t}` : 'Có việc mới trong "Cùng nhau làm"', url: '/bucket', tag: 'bucket' },
+      letter: { body: t ? `Đã viết cho bạn một lá thư "${t}" 💌` : 'Đã viết cho bạn một lá thư 💌', url: '/letters', tag: 'letter' },
+      'letter-open': { body: t ? `Đã mở lá thư "${t}" của bạn 💞` : 'Đã mở một lá thư của bạn 💞', url: '/letters', tag: 'letter-open' },
+      song: { body: t ? `Thêm bài hát chung: ${t} 🎵` : 'Có bài hát mới cho hai đứa 🎵', url: '/songs', tag: 'song' },
       'pb-comment': { body: t ? `Bình luận ở Góc Photobooth: ${t}` : 'Có bình luận mới ở Góc Photobooth', url: cid ? `/photobooth/gallery?open=${cid}` : '/photobooth/gallery', tag: cid ? `pbc-${cid}` : 'pbc' },
     }
     const payload = JSON.stringify({ kind, title, ...msgs[kind] })

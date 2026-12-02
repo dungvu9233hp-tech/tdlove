@@ -47,5 +47,51 @@
     }
    ]
   }
- }
+ },
+ "shortcuts": [
+  {
+   "name": "Nhắn tin",
+   "short_name": "Chat",
+   "url": "/chat",
+   "icons": [
+    {
+     "src": "/icons/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Lưu khoảnh khắc",
+   "short_name": "Khoảnh khắc",
+   "url": "/moments?new=1",
+   "icons": [
+    {
+     "src": "/icons/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Câu hỏi hôm nay",
+   "short_name": "Câu hỏi",
+   "url": "/daily",
+   "icons": [
+    {
+     "src": "/icons/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Chạm \"Nhớ em\"",
+   "short_name": "Nhớ em",
+   "url": "/?nudge=1",
+   "icons": [
+    {
+     "src": "/icons/icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ]
 }

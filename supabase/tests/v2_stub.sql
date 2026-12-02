@@ -54,3 +54,19 @@ create policy gm_r on games for select using (space_id=my_space());
 -- phase25 (rút gọn đủ dùng): bảng thông báo
 create table if not exists notifications(id uuid primary key default gen_random_uuid(), user_id uuid not null, space_id uuid,
   kind text not null, actor uuid, moment_id uuid, moment_title text, body text, read_at timestamptz, created_at timestamptz default now());
+
+-- cho phase30 (tổng kết, tìm kiếm, huy hiệu)
+alter table moments add column if not exists lat double precision, add column if not exists lng double precision;
+alter table games add column if not exists winner uuid;
+create table if not exists media(id uuid primary key default gen_random_uuid(), moment_id uuid not null references moments(id) on delete cascade, space_id uuid not null, kind text not null default 'image', path text not null default 'x');
+alter table media enable row level security; create policy md_r on media for select using (space_id=my_space());
+create table if not exists moment_hearts(moment_id uuid not null references moments(id) on delete cascade, user_id uuid not null default auth.uid(), space_id uuid not null, primary key(moment_id, user_id));
+alter table moment_hearts enable row level security; create policy mh_r on moment_hearts for select using (space_id=my_space());
+create table if not exists food_spins(id uuid primary key default gen_random_uuid(), space_id uuid not null, name text not null, spun_by uuid default auth.uid(), created_at timestamptz default now());
+alter table food_spins enable row level security; create policy fs_r on food_spins for select using (space_id=my_space());
+create table if not exists wishlist_places(id uuid primary key default gen_random_uuid(), space_id uuid not null, name text not null, area text, dish text, price text, link text, created_at timestamptz default now());
+alter table wishlist_places enable row level security; create policy wl_all on wishlist_places for all using (space_id=my_space()) with check (space_id=my_space());
+alter table plans add column if not exists area text;
+-- phase4: profiles chỉ sửa được tên và ảnh
+alter table profiles add column if not exists avatar_url text;
+revoke update on profiles from authenticated; grant update (display_name, avatar_url) on profiles to authenticated;

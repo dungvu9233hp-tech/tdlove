@@ -19,6 +19,12 @@ export const SECTIONS: Section[] = [
   { href: '/plan/wishlist', label: 'Quán muốn thử', icon: '🍜', tint: 'pe', hint: 'Đánh giá, ảnh quán' },
   { href: '/plan/wheel', label: 'Quay món', icon: '🎡', tint: 'pk', hint: 'Hôm nay ăn gì?' },
   { href: '/level', label: 'Cấp độ', icon: '👑', tint: 'pe', hint: 'Nhân vật, điểm, cửa hàng' },
+  { href: '/calendar', label: 'Lịch chung', icon: '📅', tint: 'pk', hint: 'Kế hoạch, kỷ niệm, ngày mở hộp' },
+  { href: '/letters', label: 'Thư Mở khi…', icon: '💌', tint: 'pe', hint: 'Thư viết sẵn cho lúc buồn, lúc nhớ' },
+  { href: '/songs', label: 'Nhạc', icon: '🎵', tint: 'li', hint: 'Bài hát của hai đứa' },
+  { href: '/wrapped', label: 'Tổng kết', icon: '✨', tint: 'pk', hint: 'Nhìn lại tháng này, năm nay' },
+  { href: '/badges', label: 'Huy hiệu', icon: '🏅', tint: 'pe', hint: 'Thành tích của hai đứa' },
+  { href: '/search', label: 'Tìm kiếm', icon: '🔎', tint: 'li', hint: 'Tìm khắp app' },
   { href: '/settings', label: 'Cài đặt', icon: '⚙️', tint: 'li', hint: 'Hồ sơ, thông báo, giao diện' },
 ]
 

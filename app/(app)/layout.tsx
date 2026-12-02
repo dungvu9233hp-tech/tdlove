@@ -12,6 +12,7 @@ import { NotifProvider } from '@/components/Notifs'
 import { Skel, SkelCard } from '@/components/Skel'
 import NudgeListener from '@/components/NudgeListener'
 import Onboarding from '@/components/Onboarding'
+import Season from '@/components/Season'
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const r = useRouter()
@@ -52,5 +53,5 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (!s) return <div className="p"><div className="boot" role="status" aria-label="Đang mở app">
     <Skel h={34} w="45%" /><Skel h={190} r={28} /><SkelCard lines={2} /><SkelCard lines={4} />
     <div className="s boot-msg">Đang mở góc nhỏ của hai đứa…</div></div></div>
-  return <C.Provider value={{ ...s, reload: load }}><div className="p"><LockGate uid={s.me.id}><NotifProvider><TripBar /><LocShare />{children}<Nav /><Call /><NudgeListener /><Onboarding /></NotifProvider></LockGate></div></C.Provider>
+  return <C.Provider value={{ ...s, reload: load }}><div className="p"><LockGate uid={s.me.id}><NotifProvider><TripBar /><LocShare />{children}<Nav /><Call /><NudgeListener /><Onboarding /><Season /></NotifProvider></LockGate></div></C.Provider>
 }

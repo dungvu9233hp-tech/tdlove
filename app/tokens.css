@@ -14,7 +14,7 @@
   --gold:#F2B33D;--gold-d:#C93C77;--gold-l:#F9CFE0;--cream:#FFF2F7;--pearl:#FFFAFC;--stitch:#F5B9D0;
   /* Màu theo vai trò: nền thẻ, nền trang, trạng thái */
   --surface:#FFFAFC;--page:#F8DDE8;--on-rose:#fff;
-  --fill:#C93C77;--fill-d:#8E2358;--sel:#FF9DBF;   /* nền tô đầy (nút chính, huy hiệu) + bóng của nó; nền ô/chip đang chọn */
+  --fill:#C93C77;--fill-d:#8E2358;--sel:#FF9DBF;--link:#A52D61;   /* nền tô đầy (nút chính, huy hiệu) + bóng của nó; nền ô/chip đang chọn */
   --ok:#2F8A5B;--ok-bg:#DDF3E6;--err:#D23B57;--err-d:#99203A;--err-bg:#FDE1E7;
   --line:rgba(201,60,119,.14);--line2:rgba(201,60,119,.3);
   /* Bóng và chuyển động */
@@ -31,7 +31,7 @@
   --rose:#F0709F;--rose-d:#FF7FAE;--blush:#331726;--blush2:#4A2337;--peach:#36241B;--lav:#2B2140;
   --gold:#F2B33D;--gold-d:#FF7FAE;--gold-l:#5A2E45;--cream:#1E0E17;--pearl:#2A1521;--stitch:#5A2E45;
   --surface:#2A1521;--page:#140910;--on-rose:#fff;
-  --fill:#C93C77;--fill-d:#6E1838;--sel:#8C2E5C;
+  --fill:#C93C77;--fill-d:#6E1838;--sel:#8C2E5C;--link:#FF8FB8;
   --ok:#6FD39C;--ok-bg:#183A29;--err:#FF6B86;--err-d:#7A1A2E;--err-bg:#40141F;
   --line:rgba(255,160,200,.14);--line2:rgba(255,160,200,.28);
   --sh1:0 3px 0 #12060C;--sh2:0 4px 0 #0C0408;
