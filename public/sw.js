@@ -33,7 +33,7 @@ self.addEventListener('push', e => {
     requireInteraction: d.kind === 'call', vibrate: d.kind === 'call' ? [400, 200, 400, 200, 400] : [200, 100, 200], data: { url: d.url || '/' },
   })
   // Khoảnh khắc mới / bình luận: đang mở app thì đã có thẻ thông báo nổi và chuông trong app, không hiện thêm thông báo của máy (phase25)
-  const inApp = ['moment', 'moment-comment', 'moment-reply'].includes(d.kind)
+  const inApp = ['moment', 'moment-comment', 'moment-reply', 'nudge'].includes(d.kind)   // chạm "Nhớ em": đang mở app thì đã có tim bay trong app
   e.waitUntil(inApp
     ? self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => cs.some(c => c.visibilityState === 'visible') ? undefined : show())
     : show())

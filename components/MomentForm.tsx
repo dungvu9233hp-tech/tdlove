@@ -11,14 +11,15 @@ type Item = { id: string; file: File; kind: 'image' | 'video'; url: string; stat
 const uid = () => crypto.randomUUID()
 
 // Tạo mới hoặc sửa một Moment (MOM-01, MOM-02, MOM-03, MOM-05, MOM-06, MOM-11)
-export default function MomentForm({ space, moment, plans, albums, onClose, onDone, onAlbumCreated, initialFiles }: {
+export default function MomentForm({ space, moment, plans, albums, onClose, onDone, onAlbumCreated, initialFiles, prefillTitle, onCreated }: {
   space: any; moment?: any; plans: any[]; albums: any[]; onClose: () => void; onDone: () => void; onAlbumCreated: (a: any) => void
   initialFiles?: File[]   // UX-02: ảnh/video nhận từ bảng Chia sẻ của điện thoại
+  prefillTitle?: string; onCreated?: (id: string) => void   // NEW-05: tạo từ một việc "Cùng nhau làm" đã xong
 }) {
   const edit = !!moment
   const today = todayStr()
   const [f, setF] = useState({
-    title: moment?.title ?? '', desc: moment?.description ?? '', date: moment?.taken_on ?? localDay(new Date().toISOString()),
+    title: moment?.title ?? prefillTitle ?? '', desc: moment?.description ?? '', date: moment?.taken_on ?? localDay(new Date().toISOString()),
     place: moment?.place ?? '', lat: moment?.lat ?? null as number | null, lng: moment?.lng ?? null as number | null,
     tags: (moment?.tags ?? []) as string[], plan: (moment?.plan_id ?? '') as string,
   })
@@ -127,7 +128,7 @@ export default function MomentForm({ space, moment, plans, albums, onClose, onDo
       } else {
         const { data, error } = await sb.from('moments').insert({ ...body, space_id: space.id }).select('id').single()
         if (error || !data) return toast('Không lưu được khoảnh khắc: ' + (error?.message ?? ''))
-        savedId.current = data.id
+        savedId.current = data.id; onCreated?.(data.id)
       }
       const id = savedId.current!
       // album

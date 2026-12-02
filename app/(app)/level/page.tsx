@@ -127,6 +127,7 @@ export default function Level() {
           <div className="k li"><b>Cách kiếm điểm</b>
             <div className="s">Mỗi ngày bên nhau: +{stats.rules.day_shared} điểm chung ({stats.days} ngày = {pts(stats.days * stats.rules.day_shared)} điểm).</div>
             <div className="s">Mỗi ảnh gửi trong chat: +{stats.rules.img_shared} điểm chung và +{stats.rules.img_personal} điểm riêng cho người gửi, tối đa {stats.rules.img_daily_cap} ảnh mỗi ngày mỗi người. Đã tính: {me.display_name} {myP?.images ?? 0} ảnh{partner ? `, ${partner.display_name} ${pP?.images ?? 0} ảnh` : ''}.</div>
+            {stats.rules.daily_shared != null && <div className="s">Mỗi ngày cả hai cùng trả lời câu hỏi: +{stats.rules.daily_shared} điểm chung ({stats.daily_days ?? 0} ngày). Mỗi việc &quot;Cùng nhau làm&quot; đã xong: +{stats.rules.bucket_shared} điểm chung ({stats.bucket_done ?? 0} việc).</div>}
             <div className="s">Cấp độ tính theo tổng điểm đã kiếm nên tiêu điểm không làm tụt cấp.</div>
             {!space.start_date && <div className="s">Hai đứa chưa chọn ngày bắt đầu yêu: vào Trang chủ chọn ngày để tích điểm theo ngày.</div>}
           </div>

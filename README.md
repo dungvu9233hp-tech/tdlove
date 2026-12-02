@@ -259,6 +259,17 @@ Các thay đổi của v2 làm theo 4 giai đoạn trong SRS. Phần SQL nằm �
 
 Cài đặt cho giai đoạn 2: chạy lại `supabase/phase27.sql` (đã thêm bảng `notif_prefs`, hàm `notif_allowed`), rồi deploy lại hai hàm `supabase functions deploy push` và `supabase functions deploy anniversary`. Chưa deploy thì thông báo vẫn gửi như cũ, chỉ chưa tôn trọng cài đặt mới.
 
+### Giai đoạn 3: Gắn kết hằng ngày
+
+- **Chạm "Nhớ em"** (NEW-01): ở Trang chủ, **nhấn giữ** trái tim to 0,6 giây (chạm nhẹ vẫn mở khu cấp độ). Máy người kia rung theo nhịp tim, tim bay lên từ dưới màn hình và có nút "Chạm lại". App đóng thì nhận thông báo đẩy, tối đa 1 thông báo mỗi 5 phút (các lần chạm sau được gộp, ví dụ "đã chạm vào tim bạn 4 lần"). Trang chủ hiện số lần chạm hôm nay của mỗi người.
+- **Câu hỏi mỗi ngày** (NEW-02, `/daily`): mỗi ngày (theo giờ Việt Nam) Space nhận một câu từ ngân hàng 90 câu (vui, kỷ niệm, tương lai, sâu sắc; sửa/thêm ở cuối `phase29.sql`). **Câu trả lời của người kia bị khóa ở máy chủ cho tới khi mình trả lời** (bảng `daily_answers` không có policy đọc, chỉ hàm trả về). Chuỗi ngày tính khi cả hai cùng trả lời, được "đóng băng" 1 ngày trống mỗi tuần. Có "Sổ câu hỏi" xem lại các ngày trước. Mỗi ngày cả hai cùng trả lời +5 điểm chung.
+- **Tâm trạng hôm nay** (NEW-03): thẻ ở Trang chủ, 8 cảm xúc + 1 dòng ghi chú, có công tắc "🔒 Chỉ mình tôi" (chặn ở cơ sở dữ liệu). Cảm xúc hiện thành huy hiệu nhỏ trên ảnh đại diện. Người kia chọn Mệt/Căng thẳng/Buồn/Giận thì máy mình nhận thông báo và Shiba gợi ý hỏi thăm. Trang `/mood` có lịch tháng đặt cảm xúc hai người cạnh nhau.
+- **Cùng nhau làm** (NEW-05, `/bucket`): danh sách việc muốn làm cùng nhau, chia nhóm, 40 gợi ý bấm thêm nhanh. Mỗi người thả tim việc mình muốn; việc cả hai cùng thích (💞) lên đầu. "Lên kế hoạch" tạo Kế hoạch mới; đánh dấu xong thì +20 điểm chung và có nút "Lưu khoảnh khắc" (khoảnh khắc được gắn lại vào việc đó).
+- **Làm quen lần đầu** (UX-09): ai chưa có ngày bắt đầu yêu hoặc chưa chọn nhân vật sẽ thấy 3 bước (ngày yêu, nhân vật, thông báo + hướng dẫn thêm ra màn hình chính trên iPhone). Có nút Bỏ qua, xong một lần là thôi.
+- **Shiba hiểu chuyện hơn** (UX-12): nhắc câu hỏi hôm nay (và khi người kia đã trả lời), chuỗi ngày sắp đứt, người kia đang buồn/mệt; thỉnh thoảng giới thiệu tính năng mới.
+
+Cài đặt cho giai đoạn 3 (theo thứ tự): chạy `supabase/phase28.sql` rồi `supabase/phase29.sql` (phase29 thay `home_summary`, `level_rules`, `level_stats` bằng bản mới; mọi quy tắc điểm cũ giữ nguyên), rồi deploy lại hàm `supabase functions deploy push` (thêm thông báo chạm, câu hỏi, tâm trạng, Cùng nhau làm; thuộc nhóm "Gắn kết" trong cài đặt thông báo).
+
 ### Kiểm thử SQL của v2
 
 Tạo một database rỗng trên Postgres thường rồi chạy từ thư mục gốc dự án:
@@ -268,3 +279,11 @@ psql -v ON_ERROR_STOP=1 -f supabase/tests/phase25_stub.sql -f supabase/tests/v2_
 ```
 
 Mỗi phần qua sẽ in `NOTICE: … ok`, cuối cùng in `ALL phase27 tests passed`.
+
+Giai đoạn 3 (cần thêm `phase15.sql` cho phần điểm cấp độ):
+
+```
+psql -v ON_ERROR_STOP=1 -f supabase/tests/phase25_stub.sql -f supabase/tests/v2_stub.sql -f supabase/phase15.sql -f supabase/phase27.sql -f supabase/phase28.sql -f supabase/phase29.sql -f supabase/tests/phase29_test.sql
+```
+
+Kiểm tra: giới hạn thông báo chạm, tâm trạng riêng tư, câu trả lời bị khóa tới khi mình trả lời, Space khác không thấy gì, chuỗi ngày có đóng băng, quyền cột của danh sách Cùng nhau làm, điểm cấp độ, `home_summary` bản mới. Cuối cùng in `ALL phase28-29 tests passed`.

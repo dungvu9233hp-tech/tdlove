@@ -15,6 +15,10 @@ export type HomeData = {
   specials: { name: string; on_date: string; yearly: boolean }[]
   memo: Memo[]
   cap_ready: number; cap_wait: number; clips: number; games: number
+  // giai đoạn 3 (phase29.sql); thiếu khi chưa chạy SQL
+  daily?: { todo: boolean; partner_done: boolean; streak: number }
+  daily_todo?: number; nudge_me?: number; nudge_partner?: number; bucket_left?: number
+  moods?: { user_id: string; mood: string; note: string | null; is_private: boolean }[]
 }
 
 const KEY = (uid: string) => `tdlove:home:${uid}`

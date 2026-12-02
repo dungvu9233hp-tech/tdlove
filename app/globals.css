@@ -334,3 +334,78 @@ input.sw:disabled{opacity:.6}
 .share-thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .share-thumbs img,.share-vid{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--blush2);display:grid;place-items:center;font-size:24px}
 .share-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:8em;overflow:hidden}
+/* NEW-01: tim bay khi người kia chạm */
+.nudge-fx{position:fixed;inset:0;z-index:2500;pointer-events:none;overflow:hidden}
+.nudge-fx i{position:absolute;bottom:-40px;font-style:normal;color:var(--rose);text-shadow:0 2px 6px rgba(201,60,119,.35);animation:nudge-up 2.6s cubic-bezier(.2,.7,.3,1) both}
+@keyframes nudge-up{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translateY(-92vh) scale(1.25) rotate(14deg)}}
+/* NEW-01: nhấn giữ trái tim ở Trang chủ */
+.lh-link.holding .lf{animation:hold-beat .35s ease-in-out infinite alternate}
+@keyframes hold-beat{to{transform:scale(1.06)}}
+.nudge-count{text-align:center;margin-top:-4px}
+/* NEW-03: thẻ tâm trạng */
+.mood-k{display:flex;flex-direction:column;gap:10px}
+.mood-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mood-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mood-b{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border-radius:16px;border:1.5px solid var(--stitch);background:var(--surface);font:700 12px/1.2 var(--f2);color:var(--ink);cursor:pointer;min-height:64px}
+.mood-b span{font-size:24px;line-height:1}
+.mood-b.on{background:var(--sel);border-color:var(--rose-d)}
+[data-theme=dark] .mood-b.on{color:#fff}
+.mood-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mood-me,.mood-them{display:flex;align-items:center;gap:10px;padding:10px;border-radius:16px;background:var(--surface);border:1.5px solid var(--stitch);text-align:left;font:inherit;color:inherit;min-width:0}
+.mood-me{cursor:pointer}
+.mood-me>span:last-child,.mood-them>span:last-child{display:flex;flex-direction:column;min-width:0}
+.mood-e{font-size:30px;line-height:1;flex:none}
+.mood-who{font:700 14.5px/1.3 var(--f2)}
+.mood-pair .s{font-size:13px;overflow-wrap:anywhere}
+/* tâm trạng nhỏ trên ảnh đại diện */
+.av-wrap{position:relative;display:inline-flex}
+.av-mood{position:absolute;right:-6px;bottom:-4px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:15px;background:var(--surface);box-shadow:0 0 0 2px var(--stitch)}
+/* NEW-02: câu hỏi mỗi ngày */
+.daily-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.daily-stat{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px}
+.daily-stat .num{font:700 30px/1 var(--f1);color:var(--rose-d)}
+.daily-q{display:flex;flex-direction:column;gap:12px}
+.daily-tag{font-size:13px}
+.daily-body{font:700 21px/1.35 var(--f1);color:var(--ink)}
+.daily-ans{display:flex;flex-direction:column;gap:10px}
+.daily-a{padding:10px 14px;border-radius:18px;background:var(--surface);border:1.5px solid var(--stitch);display:flex;flex-direction:column;gap:2px}
+.daily-a.me{border-radius:18px 18px 6px 18px;background:var(--blush)}
+.daily-a.them{border-radius:18px 18px 18px 6px}
+.daily-a p{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:600}
+.daily-a .linkish{align-self:flex-start;font-size:13px}
+.daily-h{font:700 19px/1.3 var(--f1);margin-top:6px}
+.daily-past summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.daily-past summary::-webkit-details-marker{display:none}
+.daily-past[open] summary{margin-bottom:10px}
+.daily-past summary b{font-size:15.5px}
+/* NEW-05: Cùng nhau làm */
+.bk-prog{display:flex;flex-direction:column;gap:10px}
+.bk-ideas{display:flex;flex-wrap:wrap;gap:6px}
+.bk-it{display:flex;flex-direction:column;gap:10px}
+.bk-it.both{border-color:var(--rose)}
+.bk-it.done .bk-t b{text-decoration:line-through;text-decoration-color:var(--rose);opacity:.75}
+.bk-top{display:flex;align-items:center;gap:12px}
+.bk-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.bk-t b{font-size:16px;overflow-wrap:anywhere}
+.bk-check{flex:none;width:32px;height:32px;border-radius:10px;border:2px solid var(--rose);background:var(--surface);color:var(--on-rose);font:700 18px/1 var(--f2);cursor:pointer}
+.bk-check.on{background:var(--fill);border-color:var(--fill)}
+.bk-heart{flex:none;min-width:44px;height:44px;border-radius:999px;border:1.5px solid var(--stitch);background:var(--surface);color:var(--rose-d);font:700 20px/1 var(--f2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:0 10px}
+.bk-heart small{font-size:12px}
+.bk-heart.on{background:var(--blush2);border-color:var(--rose)}
+.bk-act{display:flex;flex-wrap:wrap;gap:8px;padding-left:44px}
+/* NEW-03: lịch tâm trạng */
+.mood-cal{display:flex;flex-direction:column;gap:10px}
+.mc-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.mc-wd{text-align:center;font-size:12px}
+.mc-day{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 0 3px;border-radius:12px;border:1.5px solid transparent;background:var(--surface);font:inherit;color:inherit;cursor:pointer;min-height:48px}
+.mc-day.today{border-color:var(--rose)}
+.mc-day.sel{background:var(--blush2)}
+.mc-n{font:700 11.5px/1 var(--f2);color:var(--ink2)}
+.mc-e{font-size:14px;line-height:1.2;letter-spacing:-1px}
+/* UX-09: làm quen lần đầu (dùng khung .ask của components/toaster.css) */
+.ob-bg{z-index:1300}
+.ob-dots{display:flex;gap:6px;justify-content:center}
+.ob-dots i{width:8px;height:8px;border-radius:50%;background:var(--stitch)}
+.ob-dots i.on{background:var(--rose-d);width:22px;border-radius:9px}
+.ob .ask-t b,.ob-i{display:inline;font:700 15px var(--f2)}
+.ob-pick{font-size:15px}

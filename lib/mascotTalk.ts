@@ -8,6 +8,9 @@ export type TalkCtx = {
   plan: { id: string; name: string } | null
   memo: { href: string; title: string; year: string } | null
   hasPartner: boolean
+  // v2 giai đoạn 3 (không bắt buộc)
+  partnerMood?: { say: string; bad: boolean } | null
+  dailyTodo?: boolean; dailyPartnerDone?: boolean; streak?: number
 }
 
 // Việc đang chờ: ưu tiên cao, nói trước
@@ -20,6 +23,11 @@ export function urgent(c: TalkCtx): Say[] {
   if (c.next && c.next.n === 0) o.push({ id: 'today', w: 6, text: `Hôm nay là ${c.next.t} đó! Chúc mừng hai bạn, gâu gâu!`, href: '/special', hrefLabel: 'Xem' })
   else if (c.next && c.next.n <= 7) o.push({ id: 'soon', w: 4, text: `Còn ${c.next.n} ngày nữa là ${c.next.t}. Đã chuẩn bị gì chưa nè?`, href: '/special', hrefLabel: 'Xem' })
   if (c.plan) o.push({ id: 'plan', w: 2, text: `Chuyến "${c.plan.name}" sắp tới rồi, nhớ kiểm tra kế hoạch nhé!`, href: `/plan/${c.plan.id}`, hrefLabel: 'Mở kế hoạch' })
+  // v2: người ấy đang buồn/mệt → gợi ý hỏi thăm hoặc chạm "Nhớ em"
+  if (c.partnerMood?.bad) o.push({ id: 'pmood-bad', w: 6, text: `${c.partner} hôm nay ${c.partnerMood.say}. Nhắn hỏi thăm một câu, hoặc nhấn giữ trái tim để gửi một cái ôm nhé!`, href: '/chat', hrefLabel: 'Hỏi thăm' })
+  if (c.dailyTodo) o.push(c.dailyPartnerDone
+    ? { id: 'daily-p', w: 5, text: `${c.partner} trả lời câu hỏi hôm nay rồi đó! Trả lời luôn để xem người ta viết gì nè.`, href: '/daily', hrefLabel: 'Trả lời' }
+    : { id: 'daily', w: 3, text: c.streak ? `Hai bạn đang có chuỗi ${c.streak} ngày trả lời câu hỏi đó, đừng để đứt nha!` : 'Hôm nay có một câu hỏi mới cho hai bạn, trả lời thử không?', href: '/daily', hrefLabel: 'Xem câu hỏi' })
   if (c.memo) o.push({ id: 'memo', w: 3, text: `Ngày này năm ${c.memo.year} hai bạn có "${c.memo.title}". Xem lại không?`, href: c.memo.href, hrefLabel: 'Xem lại' })
   return o
 }
@@ -44,6 +52,12 @@ export function casual(c: TalkCtx): Say[] {
     o.push({ id: 'moment', w: 1, text: 'Hôm nay có gì đẹp đáng nhớ không? Lưu thành một khoảnh khắc đi!', href: '/moments', hrefLabel: 'Lưu khoảnh khắc' })
     o.push({ id: 'diary', w: 1, text: `Viết vài dòng nhật ký cho ${c.partner} đọc nhé?`, href: '/diary', hrefLabel: 'Viết nhật ký' })
     if (c.days) o.push({ id: 'days', w: 1, text: `Hai bạn bên nhau ${c.days} ngày rồi đó! Shiba thấy may mắn ghê.` })
+  }
+  // UX-12: mỗi lần giới thiệu một góc mới của app (không lặp lại liên tục nhờ trọng số thấp)
+  if (c.hasPartner) {
+    o.push({ id: 'tip-bucket', w: 1, text: 'Hai bạn có danh sách "Cùng nhau làm" chưa? Thêm vài việc muốn làm cùng nhau đi!', href: '/bucket', hrefLabel: 'Mở danh sách' })
+    o.push({ id: 'tip-nudge', w: 1, text: `Mẹo nè: nhấn giữ trái tim to ở trên là ${c.partner} sẽ thấy tim bay trên máy luôn đó!` })
+    if (c.hour >= 19 || c.hour < 5) o.push({ id: 'tip-dark', w: 1, text: 'Tối rồi mà màn hình chói quá? Vào Cài đặt > Giao diện bật chế độ tối nha.', href: '/settings', hrefLabel: 'Cài đặt' })
   }
   o.push({ id: 'posture', w: 1, text: 'Ngồi thẳng lưng lên nào, vươn vai một cái cho đỡ mỏi, gâu!' })
   o.push({ id: 'eyes', w: 1, text: 'Nhìn màn hình lâu rồi đó, nhìn ra xa một chút cho đỡ mỏi mắt nha.' })

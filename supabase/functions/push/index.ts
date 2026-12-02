@@ -1,18 +1,19 @@
 // Edge Function `push`: gửi thông báo đẩy đến máy người kia khi có tin nhắn mới, cuộc gọi đến (CHAT-04, CALL-05)
 // các tương tác ở mục Giải trí: thả cảm xúc, bình luận, rủ xem cùng (phase14), lời rủ/đến lượt ở khu Trò chơi (phase24)
 // và khoảnh khắc mới, bình luận, trả lời bình luận ở mục Khoảnh khắc (phase25), bài và bình luận ở Góc Photobooth (v2).
-// v2 (UX-10): trước khi gửi, hỏi notif_allowed() xem người nhận có tắt nhóm này hoặc đang trong giờ yên tĩnh không (phase27.sql).
+// v2: chạm "Nhớ em", câu hỏi mỗi ngày, tâm trạng, Cùng nhau làm (phase28/29). v2 (UX-10): trước khi gửi, hỏi notif_allowed() xem người nhận có tắt nhóm này hoặc đang trong giờ yên tĩnh không (phase27.sql).
 // Gọi từ app bằng supabase.functions.invoke('push', { body: { kind, text, clip } }), kind là một trong KINDS bên dưới.
 // `clip` là uuid của clip / ván chơi / khoảnh khắc, dùng để mở đúng chỗ khi bấm vào thông báo.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
-const KINDS = ['message', 'call', 'clip-react', 'clip-comment', 'together', 'game', 'moment', 'moment-comment', 'moment-reply', 'pb-post', 'pb-comment']
+const KINDS = ['message', 'call', 'clip-react', 'clip-comment', 'together', 'game', 'moment', 'moment-comment', 'moment-reply', 'pb-post', 'pb-comment', 'nudge', 'daily', 'mood', 'bucket']
 // Nhóm để người nhận bật/tắt trong Cài đặt > Thông báo
 const GROUP: Record<string, string> = {
   message: 'chat', call: 'call', 'clip-react': 'fun', 'clip-comment': 'fun', together: 'fun', game: 'games',
   moment: 'moments', 'moment-comment': 'moments', 'moment-reply': 'moments', 'pb-post': 'photobooth', 'pb-comment': 'photobooth',
+  nudge: 'love', daily: 'love', mood: 'love', bucket: 'love',
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const reply = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
@@ -46,6 +47,10 @@ Deno.serve(async req => {
       'moment-comment': { body: t ? `Bình luận: ${t}` : 'Có bình luận mới ở một khoảnh khắc', url: cid ? `/moments?open=${cid}` : '/moments', tag: cid ? `mcm-${cid}` : 'mcm' },
       'moment-reply': { body: t ? `Trả lời bình luận: ${t}` : 'Có người trả lời bình luận của bạn', url: cid ? `/moments?open=${cid}` : '/moments', tag: cid ? `mcm-${cid}` : 'mcm' },
       'pb-post': { body: t ? `Đăng lên Góc Photobooth: ${t}` : 'Có bài mới ở Góc Photobooth', url: cid ? `/photobooth/gallery?open=${cid}` : '/photobooth/gallery', tag: cid ? `pb-${cid}` : 'pb' },
+      nudge: { body: t ? `Đã chạm vào tim bạn ${t} lần 💗` : 'Vừa chạm vào tim bạn 💗', url: '/', tag: 'nudge' },
+      daily: { body: 'Đã trả lời câu hỏi hôm nay. Trả lời luôn để xem câu của người ta nhé!', url: '/daily', tag: 'daily' },
+      mood: { body: t ? `Hôm nay ${t}. Hỏi thăm một câu nhé?` : 'Vừa cập nhật tâm trạng', url: '/chat', tag: 'mood' },
+      bucket: { body: t ? `Thêm vào "Cùng nhau làm": ${t}` : 'Có việc mới trong "Cùng nhau làm"', url: '/bucket', tag: 'bucket' },
       'pb-comment': { body: t ? `Bình luận ở Góc Photobooth: ${t}` : 'Có bình luận mới ở Góc Photobooth', url: cid ? `/photobooth/gallery?open=${cid}` : '/photobooth/gallery', tag: cid ? `pbc-${cid}` : 'pbc' },
     }
     const payload = JSON.stringify({ kind, title, ...msgs[kind] })

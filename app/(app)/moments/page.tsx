@@ -39,6 +39,13 @@ export default function Moments() {
     window.history.replaceState(null, '', location.pathname)
     const f = takeShared(); if (f.length) { setShared(f); setForm('new') }
   }, [])
+  // NEW-05: /moments?new=1&title=…&bucket=<id> mở form mới điền sẵn tiêu đề; lưu xong gắn khoảnh khắc vào việc "Cùng nhau làm"
+  const [pre, setPre] = useState<{ title: string; bucket: string | null } | null>(null)
+  useEffect(() => {
+    const q = new URLSearchParams(location.search); if (q.get('new') !== '1') return
+    window.history.replaceState(null, '', location.pathname)
+    setPre({ title: (q.get('title') ?? '').slice(0, 120), bucket: q.get('bucket') }); setForm('new')
+  }, [])
   const [memo, setMemo] = useState<any[]>([]); const [show, setShow] = useState(false)
   const [zip, setZip] = useState<string>(''); const [trashN, setTrashN] = useState(0)
   const lenRef = useRef(0), lock = useRef(false), gen = useRef(0), fRef = useRef(flt); fRef.current = flt
@@ -225,8 +232,9 @@ export default function Moments() {
     {view && !form && <MomentView m={view} me={me} partner={partner} albumNames={albumOf(view)} plan={plans.find(p => p.id === view.plan_id)}
       onClose={() => setView(null)} onEdit={() => setForm(mkEdit(view))} onDelete={() => del(view)} onChanged={changed} />}
     {form && <MomentForm space={space} moment={form === 'new' ? undefined : form} plans={plans} albums={albums}
-      onClose={() => { setForm(null); setShared([]) }} onAlbumCreated={a => setAlbums(x => [...x, a])} initialFiles={form === 'new' ? shared : undefined}
-      onDone={async () => { setForm(null); setShared([]); setView(null); await refresh() }} />}
+      onClose={() => { setForm(null); setShared([]); setPre(null) }} onAlbumCreated={a => setAlbums(x => [...x, a])} initialFiles={form === 'new' ? shared : undefined}
+      prefillTitle={form === 'new' ? pre?.title : undefined} onCreated={id => { if (pre?.bucket) sb.from('bucket_items').update({ moment_id: id }).eq('id', pre.bucket).then(() => { }) }}
+      onDone={async () => { setForm(null); setShared([]); setPre(null); setView(null); await refresh() }} />}
     {show && <Slideshow moments={memo} onClose={() => setShow(false)} />}
   </>
 }

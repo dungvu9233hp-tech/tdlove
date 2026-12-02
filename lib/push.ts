@@ -1,6 +1,6 @@
 import { sb } from '@/lib/supabase'
 
-export type PushKind = 'message' | 'call' | 'clip-react' | 'clip-comment' | 'together' | 'game' | 'moment' | 'moment-comment' | 'moment-reply' | 'pb-post' | 'pb-comment'
+export type PushKind = 'message' | 'call' | 'clip-react' | 'clip-comment' | 'together' | 'game' | 'moment' | 'moment-comment' | 'moment-reply' | 'pb-post' | 'pb-comment' | 'nudge' | 'daily' | 'mood' | 'bucket'
 
 // Nhờ Edge Function `push` gửi thông báo đến máy người kia (chat, cuộc gọi, tương tác ở mục Giải trí, khoảnh khắc).
 // `clip` là mã (uuid) của thứ cần mở khi người kia bấm vào thông báo: clip cho 'together', ván chơi cho 'game' (phase24.sql),
