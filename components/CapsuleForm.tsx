@@ -1,5 +1,7 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useDraft } from '@/lib/draft'
+import { useApp } from '@/lib/ctx'
 import { sb } from '@/lib/supabase'
 import { MAX_IMG, MB, localDay, processImage } from '@/lib/media'
 
@@ -15,6 +17,10 @@ type Item = { id: string; file: File; url: string }
 // CAPSULE-01: viết thư + tối đa 3 ảnh, hẹn NGÀY mở. Ảnh tải lên trước, rồi create_capsule() ghi thư và ảnh cùng lúc.
 export default function CapsuleForm({ space, onClose, onDone }: { space: any; onClose: () => void; onDone: () => void }) {
   const [body, setBody] = useState(''); const [teaser, setTeaser] = useState(''); const [date, setDate] = useState(() => dayIn(3))
+  const { me } = useApp()
+  // UX-04: nháp thư và lời gợi ý
+  const dv = useMemo(() => ({ body, teaser }), [body, teaser])
+  const draft = useDraft(`${me.id}:capsule`, dv, v => { setBody(v.body); setTeaser(v.teaser) }, { body: '', teaser: '' })
   const [items, setItems] = useState<Item[]>([]); const [notes, setNotes] = useState<string[]>([])
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
   const itemsRef = useRef<Item[]>([]); itemsRef.current = items
@@ -55,7 +61,7 @@ export default function CapsuleForm({ space, onClose, onDone }: { space: any; on
       }
       const { error } = await sb.rpc('create_capsule', { p_id: id, p_teaser: teaser.trim(), p_unlock: midnight(date).toISOString(), p_body: body.trim(), p_paths: paths })
       if (error) throw error
-      onDone()
+      draft.clear(); onDone()
     } catch (e: any) {
       if (paths.length) sb.storage.from('capsules').remove(paths)   // dọn ảnh đã lỡ tải lên
       setErr(String(e?.message ?? 'Không chôn được hộp, hãy thử lại.'))
@@ -64,6 +70,7 @@ export default function CapsuleForm({ space, onClose, onDone }: { space: any; on
 
   return <div className="sheet" role="dialog" aria-label="Chôn hộp thời gian">
     <div className="row"><b style={{ flex: 1 }}>Chôn hộp thời gian</b><button className="pill" style={{ flex: 'none' }} onClick={onClose} disabled={busy}>Đóng</button></div>
+    {draft.restored && <div className="s draft-note">Đã mở lại bản nháp chưa lưu. <button type="button" className="linkish" onClick={draft.discard}>Bỏ nháp</button></div>}
 
     <div className="k pk" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <textarea rows={7} maxLength={5000} placeholder="Viết cho người ấy của ngày mở hộp…" value={body} onChange={e => setBody(e.target.value)} aria-label="Thư" />

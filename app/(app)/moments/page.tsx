@@ -9,9 +9,11 @@ import { ok } from '@/lib/util'
 import { purgeOld } from '@/lib/trash'
 import Head from '@/components/Head'
 import MomentForm from '@/components/MomentForm'
+import { takeShared } from '@/lib/shared'
 import MomentView from '@/components/MomentView'
 import Slideshow from '@/components/Slideshow'
 import { NotifBell, MOMENTS_CHANGED, OPEN_MOMENT, useNotifs } from '@/components/Notifs'
+import { toast, ask } from '@/lib/toast'
 
 const PAGE = 30
 const SEL = '*, media(id,kind,path,thumb_path,sort,size,duration), moment_hearts(user_id), moment_comments(count), album_moments(album_id)'
@@ -30,6 +32,20 @@ export default function Moments() {
   const [opts, setOpts] = useState<{ years: string[]; places: string[]; tags: string[] }>({ years: [], places: [], tags: [] })
   const [albums, setAlbums] = useState<any[]>([]); const [plans, setPlans] = useState<any[]>([])
   const [form, setForm] = useState<null | 'new' | any>(null); const [view, setView] = useState<any>(null)
+  const [shared, setShared] = useState<File[]>([])
+  // UX-02: /moments?shared=1 mở form Khoảnh khắc mới với ảnh/video vừa chia sẻ vào app
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('shared') !== '1') return
+    window.history.replaceState(null, '', location.pathname)
+    const f = takeShared(); if (f.length) { setShared(f); setForm('new') }
+  }, [])
+  // NEW-05: /moments?new=1&title=…&bucket=<id> mở form mới điền sẵn tiêu đề; lưu xong gắn khoảnh khắc vào việc "Cùng nhau làm"
+  const [pre, setPre] = useState<{ title: string; bucket: string | null } | null>(null)
+  useEffect(() => {
+    const q = new URLSearchParams(location.search); if (q.get('new') !== '1') return
+    window.history.replaceState(null, '', location.pathname)
+    setPre({ title: (q.get('title') ?? '').slice(0, 120), bucket: q.get('bucket') }); setForm('new')
+  }, [])
   const [memo, setMemo] = useState<any[]>([]); const [show, setShow] = useState(false)
   const [zip, setZip] = useState<string>(''); const [trashN, setTrashN] = useState(0)
   const lenRef = useRef(0), lock = useRef(false), gen = useRef(0), fRef = useRef(flt); fRef.current = flt
@@ -92,7 +108,7 @@ export default function Moments() {
   useEffect(() => { if (new URLSearchParams(location.search).get('memories')) setShow(true) }, [])
   // mở thẳng một khoảnh khắc từ ghim trên bản đồ hoặc từ thông báo: /moments?open=<id>
   const openMoment = useCallback((id: string) => {
-    sb.from('moments').select(SEL).eq('id', id).is('deleted_at', null).maybeSingle().then(r => { if (r.data) { attach([r.data]); setView(r.data) } else if (!r.error) alert('Khoảnh khắc này đã bị xóa hoặc không còn nữa.') })
+    sb.from('moments').select(SEL).eq('id', id).is('deleted_at', null).maybeSingle().then(r => { if (r.data) { attach([r.data]); setView(r.data) } else if (!r.error) toast('Khoảnh khắc này đã bị xóa hoặc không còn nữa.') })
   }, [attach])
   useEffect(() => {
     const id = new URLSearchParams(location.search).get('open'); if (id) openMoment(id)
@@ -121,9 +137,12 @@ export default function Moments() {
   const changed = async () => { await refresh() }
 
   const del = async (m: any) => {
-    if (!confirm('Xóa khoảnh khắc này? Có thể khôi phục trong 30 ngày.')) return
+    // UX-06: không hỏi trước; xóa mềm (vào thùng rác) rồi cho Hoàn tác trong 5 giây
     if (!await ok(sb.from('moments').update({ deleted_at: new Date().toISOString() }).eq('id', m.id), 'Không xóa được')) return
     setView(null); lenRef.current = Math.max(0, lenRef.current - 1); setList(a => a.filter(x => x.id !== m.id)); loadMeta()
+    toast.ok(`Đã chuyển "${m.title}" vào thùng rác`, {
+      undo: async () => { if (await ok(sb.from('moments').update({ deleted_at: null }).eq('id', m.id), 'Không khôi phục được')) { await refreshRef.current(); toast.ok('Đã khôi phục') } },
+    })
   }
 
   // MOM-09: tải toàn bộ ảnh/video về dạng zip
@@ -135,15 +154,15 @@ export default function Moments() {
       if (error) throw error
       const files: { name: string; path: string }[] = []
       for (const m of data ?? []) (m.media as any[]).sort((a, b) => a.sort - b.sort).forEach((x, i) => files.push({ name: `${m.taken_on}-${slug(m.title)}/${String(i + 1).padStart(2, '0')}.${x.path.split('.').pop()}`, path: x.path }))
-      if (!files.length) { setZip(''); return alert('Chưa có ảnh hay video nào để tải.') }
-      if (files.length > 150 && !confirm(`Có ${files.length} tệp, tải về sẽ mất một lúc và tốn dung lượng điện thoại. Vẫn tải?`)) { setZip(''); return }
+      if (!files.length) { setZip(''); return toast('Chưa có ảnh hay video nào để tải.') }
+      if (files.length > 150 && !await ask(`Có ${files.length} tệp, tải về sẽ mất một lúc và tốn dung lượng điện thoại. Vẫn tải?`)) { setZip(''); return }
       await zipDownload(files, `tdlove-khoanh-khac-${new Date().toISOString().slice(0, 10)}.zip`, (d, n) => setZip(`Đang nén ${d}/${n}…`))
-    } catch (e: any) { alert('Không tải được: ' + (e?.message ?? e)) } finally { setZip('') }
+    } catch (e: any) { toast('Không tải được: ' + (e?.message ?? e)) } finally { setZip('') }
   }
 
   // album
   const renameAlbum = async (a: any) => { const n = prompt('Tên album', a.name)?.trim(); if (n && n !== a.name && await ok(sb.from('albums').update({ name: n }).eq('id', a.id), 'Không đổi được tên')) loadMeta() }
-  const delAlbum = async (a: any) => { if (confirm(`Xóa album "${a.name}"? Các khoảnh khắc trong album vẫn được giữ.`) && await ok(sb.from('albums').delete().eq('id', a.id), 'Không xóa được album')) { if (flt.album === a.id) setFlt({ ...flt, album: '' }); loadMeta() } }
+  const delAlbum = async (a: any) => { if (await ask(`Xóa album "${a.name}"? Các khoảnh khắc trong album vẫn được giữ.`) && await ok(sb.from('albums').delete().eq('id', a.id), 'Không xóa được album')) { if (flt.album === a.id) setFlt({ ...flt, album: '' }); loadMeta() } }
 
   const nf = [flt.year, flt.place, flt.tag, flt.album].filter(Boolean).length
   const set = (k: keyof Filter, v: string) => setFlt(f => ({ ...f, [k]: v }))
@@ -213,8 +232,9 @@ export default function Moments() {
     {view && !form && <MomentView m={view} me={me} partner={partner} albumNames={albumOf(view)} plan={plans.find(p => p.id === view.plan_id)}
       onClose={() => setView(null)} onEdit={() => setForm(mkEdit(view))} onDelete={() => del(view)} onChanged={changed} />}
     {form && <MomentForm space={space} moment={form === 'new' ? undefined : form} plans={plans} albums={albums}
-      onClose={() => setForm(null)} onAlbumCreated={a => setAlbums(x => [...x, a])}
-      onDone={async () => { setForm(null); setView(null); await refresh() }} />}
+      onClose={() => { setForm(null); setShared([]); setPre(null) }} onAlbumCreated={a => setAlbums(x => [...x, a])} initialFiles={form === 'new' ? shared : undefined}
+      prefillTitle={form === 'new' ? pre?.title : undefined} onCreated={id => { if (pre?.bucket) sb.from('bucket_items').update({ moment_id: id }).eq('id', pre.bucket).then(() => { }) }}
+      onDone={async () => { setForm(null); setShared([]); setPre(null); setView(null); await refresh() }} />}
     {show && <Slideshow moments={memo} onClose={() => setShow(false)} />}
   </>
 }

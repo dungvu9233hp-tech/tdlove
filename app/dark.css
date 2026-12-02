@@ -1,0 +1,79 @@
+/* UI-03: ghi đè cho chế độ tối những chỗ còn viết cứng màu sáng trong globals.css / skin.css / CSS từng trang.
+   Nạp SAU cùng. Chỉ tác dụng khi <html data-theme="dark">. Thêm màn hình mới: dùng var(--…) thay vì mã màu thì không cần sửa tệp này. */
+[data-theme=dark] body{background:var(--page)}
+[data-theme=dark] ::placeholder{color:#A07C8F}
+[data-theme=dark] ::selection{background:#6B2E4C;color:#fff}
+[data-theme=dark] .b{scrollbar-color:#5A2E45 transparent}
+/* thẻ có màu */
+[data-theme=dark] .pk{background:#3A1A2B;border-color:#6B2E4C}
+[data-theme=dark] .pe{background:#36241B;border-color:#6A4532}
+[data-theme=dark] .li{background:#2B2140;border-color:#4E3C72}
+[data-theme=dark] .k.pk.me{background:#4A2337;border-color:#7A3558}
+[data-theme=dark] .k.on{box-shadow:0 0 0 3px rgba(255,127,174,.25),var(--sh1)}
+[data-theme=dark] a.k:active,[data-theme=dark] button.k:active{box-shadow:0 0 0 var(--shadow)}
+/* nút phụ, ô chọn, ô nhập */
+[data-theme=dark] .btn.ghost{background:var(--pearl);color:var(--rose-d);box-shadow:inset 0 0 0 1.5px var(--stitch),0 4px 0 var(--shadow)}
+[data-theme=dark] .pill.on,[data-theme=dark] .chip[aria-pressed=true],[data-theme=dark] .map-mode-tabs .pill.on,[data-theme=dark] .memory-filter-chip.on,[data-theme=dark] .moments-albums .pill.on{color:#fff;border-color:var(--rose-d)}
+[data-theme=dark] select{background:var(--pearl);color:var(--ink);border-color:var(--stitch)}
+[data-theme=dark] input[type=date],[data-theme=dark] input[type=time]{color-scheme:dark}
+/* thanh điều hướng */
+[data-theme=dark] .nav{background:var(--pearl);box-shadow:0 4px 0 var(--shadow)}
+[data-theme=dark] .nav .a{color:var(--rose-d)}
+/* Trang chủ */
+[data-theme=dark] .hero-k .big{background:var(--blush)}
+[data-theme=dark] .lh-txt{text-shadow:none}
+[data-theme=dark] .lh-halo{opacity:.55}
+/* ảnh đại diện, ghim, lưới ảnh */
+[data-theme=dark] .pin,[data-theme=dark] .av{border-color:var(--pearl)}
+[data-theme=dark] .grid .th,[data-theme=dark] .mgrid .th{background:#3A1B2B}
+[data-theme=dark] .grid .th .x,[data-theme=dark] .grid .th .st{background:rgba(42,21,33,.92);color:var(--ink)}
+[data-theme=dark] .mgrid .more{background:rgba(42,21,33,.7);color:var(--ink)}
+[data-theme=dark] .bar,[data-theme=dark] .lv-bar{background:#3A1B2B}
+/* bàn phím PIN, ghi âm, cấp độ */
+[data-theme=dark] .pad button{background:var(--pearl);box-shadow:0 3px 0 var(--shadow)}
+[data-theme=dark] .pad button.sm{background:var(--blush)}
+[data-theme=dark] .rec{background:var(--pearl)}
+[data-theme=dark] .rec.on{background:var(--blush)}
+[data-theme=dark] .lv-it{background:var(--pearl)}
+[data-theme=dark] .lv-it.sel{background:var(--blush2)}
+[data-theme=dark] .lv-sw{border-color:var(--pearl)}
+/* cuộc gọi */
+[data-theme=dark] .call .ci{background:rgba(42,21,33,.88);border-color:var(--stitch)}
+/* khung chờ */
+[data-theme=dark] .skel{background:#3A1B2B}
+[data-theme=dark] .skel::after{background:linear-gradient(100deg,transparent 20%,rgba(255,180,210,.08) 50%,transparent 80%)}
+/* huy hiệu số trên chuông */
+[data-theme=dark] .nbadge{box-shadow:0 0 0 2px var(--pearl)}
+[data-theme=dark] .more-it.pk{background:#3A1A2B;border-color:#6B2E4C}
+[data-theme=dark] .more-it.pe{background:#36241B;border-color:#6A4532}
+[data-theme=dark] .more-it.li{background:#2B2140;border-color:#4E3C72}
+/* huy hiệu tim ở Trang chủ: lòng huy hiệu vẫn màu sáng nên chữ giữ màu mực đậm */
+[data-theme=dark] .lf-n{color:#C93C77}
+[data-theme=dark] .lf-l{color:#8A4E6C}
+/* GIF */
+[data-theme=dark] .gif,[data-theme=dark] .gif-cell{background:#3A1B2B}
+/* Trò chơi (bàn vẽ .gm-canvas giữ nền trắng như tờ giấy) */
+[data-theme=dark] .gm-turn{background:#2B2140}
+[data-theme=dark] .gm-turn.me{background:#3A1A2B}
+[data-theme=dark] .gm-turn.end{background:#36241B}
+[data-theme=dark] .gm-err,[data-theme=dark] .gm-opt.bad{background:var(--err-bg)}
+[data-theme=dark] .gm-cell,[data-theme=dark] .gm-hist div,[data-theme=dark] .gm-opt,[data-theme=dark] .gm-pc,[data-theme=dark] .gm-score>div,[data-theme=dark] .gm-mc.up{background:var(--pearl);color:var(--ink)}
+[data-theme=dark] .gm-input{background:var(--pearl)!important;color:var(--ink)}
+[data-theme=dark] .gm-opt.pick{background:var(--blush2)}
+[data-theme=dark] .gm-opt.ans,[data-theme=dark] .gm-mc.ok{background:var(--ok-bg)}
+/* Bản đồ */
+[data-theme=dark] .map-mode-tabs,[data-theme=dark] .memory-filters{background:var(--pearl)!important}
+[data-theme=dark] .memory-empty{background:linear-gradient(135deg,var(--pearl),#2B2140)!important}
+[data-theme=dark] .memory-list-panel{background:var(--pearl)!important}
+[data-theme=dark] .memory-list-heading{background:linear-gradient(180deg,var(--pearl) 84%,rgba(42,21,33,0))}
+[data-theme=dark] .memory-list-item{background:var(--blush)}
+[data-theme=dark] .leaflet-popup-content-wrapper,[data-theme=dark] .leaflet-popup-tip{background:var(--pearl);color:var(--ink)}
+/* Khoảnh khắc */
+[data-theme=dark] .moments-toolbar>*{background:var(--pearl)!important}
+[data-theme=dark] .moments-albums .pill{background:var(--pearl)}
+[data-theme=dark] .moment-card{background:var(--pearl)!important}
+[data-theme=dark] .moments-empty{background:linear-gradient(135deg,var(--pearl),#2B2140)!important}
+/* Photobooth: khung ảnh giữ nguyên màu thật; chỉ đổi nút */
+[data-theme=dark] .pb-stk button,[data-theme=dark] .pb-tp>button:first-child{background:var(--pearl)}
+/* hộp xác nhận: nút xóa nền đỏ đậm để chữ trắng đủ tương phản */
+[data-theme=dark] .btn.danger{background:#B8304D;box-shadow:0 4px 0 #5E1225}

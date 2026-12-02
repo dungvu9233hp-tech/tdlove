@@ -1,6 +1,7 @@
 import * as tus from 'tus-js-client'
 import { Zip, ZipPassThrough } from 'fflate'
 import { sb } from '@/lib/supabase'
+import { toast } from '@/lib/toast'
 
 export const MAX_FILES = 20                         // MOM-02: tối đa 20 tệp mỗi khoảnh khắc
 export const MAX_IMG = 15 * 1048576                 // MOM-02: mỗi ảnh gốc ≤ 15 MB
@@ -198,9 +199,9 @@ export async function dropMedia(table: 'media' | 'diary_media' | 'wishlist_media
   const paths = Array.from(new Set(rows.flatMap(m => [m.path, m.thumb_path]).filter((x): x is string => !!x)))
   if (paths.length) {
     const { error } = await sb.storage.from('media').remove(paths)
-    if (error) { alert('Không xóa được tệp ảnh: ' + error.message); return false }
+    if (error) { toast('Không xóa được tệp ảnh: ' + error.message); return false }
   }
   const { error } = await sb.from(table).delete().in('id', rows.map(r => r.id))
-  if (error) { alert('Không xóa được: ' + error.message); return false }
+  if (error) { toast('Không xóa được: ' + error.message); return false }
   return true
 }

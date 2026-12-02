@@ -6,6 +6,7 @@ import { sign } from '@/lib/media'
 import { destroy, KEEP_DAYS, purgeOld } from '@/lib/trash'
 import { ok } from '@/lib/util'
 import Head from '@/components/Head'
+import { toast, ask } from '@/lib/toast'
 
 // Thùng rác: khôi phục trong 30 ngày (MOM-05)
 export default function Trash() {
@@ -19,7 +20,7 @@ export default function Trash() {
   useEffect(() => { load() }, [load])
   const left = (d: string) => Math.max(0, Math.ceil(KEEP_DAYS - (Date.now() - new Date(d).getTime()) / 864e5))
   const restore = async (m: any) => { if (await ok(sb.from('moments').update({ deleted_at: null }).eq('id', m.id), 'Không khôi phục được')) load() }
-  const kill = async (m: any) => { if (confirm(`Xóa vĩnh viễn "${m.title}"? Không khôi phục được nữa.`)) { if (await destroy([m])) load(); else alert('Không xóa được, thử lại sau nhé.') } }
+  const kill = async (m: any) => { if (await ask(`Xóa vĩnh viễn "${m.title}"? Không khôi phục được nữa.`)) { if (await destroy([m])) load(); else toast('Không xóa được, thử lại sau nhé.') } }
 
   return <>
     <Head t="Thùng rác"><Link href="/moments" className="pill">Quay lại</Link></Head>

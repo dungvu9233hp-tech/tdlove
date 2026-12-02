@@ -8,6 +8,7 @@ import Lightbox from '@/components/Lightbox'
 import PlaceReview from '@/components/PlaceReview'
 import { sign } from '@/lib/media'
 import { ok } from '@/lib/util'
+import { toast } from '@/lib/toast'
 
 export default function Wishlist() {
   const { space } = useApp()
@@ -21,6 +22,11 @@ export default function Wishlist() {
     setUrls(await sign(rows.flatMap((w: any) => (w.wishlist_media ?? []).map((m: any) => m.thumb_path ?? m.path))))
   }, [])
   useEffect(() => { load() }, [load])
+  // UX-02: /plan/wishlist?name=… (từ bảng Chia sẻ Google Maps) điền sẵn tên quán
+  useEffect(() => {
+    const n = new URLSearchParams(location.search).get('name')
+    if (n) { setF(x => ({ ...x, name: n.slice(0, 80) })); window.history.replaceState(null, '', location.pathname) }
+  }, [])
   const upd = async (id: string, v: any) => { await ok(sb.from('wishlist_places').update(v).eq('id', id)); load() }
   async function save() {
     if (!f.name.trim()) return
@@ -67,7 +73,7 @@ export default function Wishlist() {
             <button className="pill" onClick={async () => {
               // T10: xóa tệp ảnh trước (policy Storage còn thấy dòng tham chiếu nên người không phải chủ tệp cũng xóa được), rồi mới xóa quán
               const files = Array.from(new Set(ph.flatMap((m: any) => [m.path, m.thumb_path]).filter(Boolean))) as string[]
-              if (files.length) { const { error } = await sb.storage.from('media').remove(files); if (error) return alert('Không xóa được ảnh của quán: ' + error.message) }
+              if (files.length) { const { error } = await sb.storage.from('media').remove(files); if (error) return toast('Không xóa được ảnh của quán: ' + error.message) }
               if (!await ok(sb.from('wishlist_places').delete().eq('id', w.id), 'Không xóa được')) return
               load()
             }}>Xóa</button>

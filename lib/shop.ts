@@ -72,7 +72,8 @@ export function swatch(id: string): string {
 export type Char = { user_id: string; space_id: string; sex: 'f' | 'm'; outfit: Outfit }
 export type Person = { images: number; earned: number; spent: number; balance: number }
 export type Stats = {
-  rules: { day_shared: number; img_shared: number; img_personal: number; img_daily_cap: number }
+  rules: { day_shared: number; img_shared: number; img_personal: number; img_daily_cap: number; daily_shared?: number; bucket_shared?: number }
+  daily_days?: number; bucket_done?: number   // phase29.sql
   days: number; xp: number; level: number; level_from: number; level_to: number
   shared: { earned: number; spent: number; balance: number }
   people: Record<string, Person>

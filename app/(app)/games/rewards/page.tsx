@@ -7,6 +7,7 @@ import { ok } from '@/lib/util'
 import Head from '@/components/Head'
 import { VOUCHER_IDEAS } from '@/lib/games/content'
 import type { Voucher } from '@/lib/games/types'
+import { ask } from '@/lib/toast'
 
 export default function Rewards() {
   const { me, partner, space } = useApp()
@@ -63,7 +64,7 @@ export default function Rewards() {
       </div>
       {vs && !mine.length && <div className="s">Hộp của bạn đang trống. Nếu không có quà nào, {pn} thắng cũng không rút được gì.</div>}
       {mine.map(v => <div key={v.id} className="k gm-row"><div className="gm-grow">{v.title}</div>
-        <button className="pill" onClick={() => { if (confirm('Bỏ phần quà này khỏi hộp?')) call('voucher_remove', { p_id: v.id }, 'Không xóa được') }} aria-label={`Xóa ${v.title}`}>Xóa</button></div>)}
+        <button className="pill" onClick={async () => { if (await ask('Bỏ phần quà này khỏi hộp?')) call('voucher_remove', { p_id: v.id }, 'Không xóa được') }} aria-label={`Xóa ${v.title}`}>Xóa</button></div>)}
 
       <div className="k pe"><b>Hộp quà của {pn}</b><div className="s">{theirs} phần quà đang chờ được rút. Nội dung giữ bí mật cho đến khi bạn thắng.</div></div>
 

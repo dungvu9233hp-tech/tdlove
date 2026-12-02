@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { sb } from '@/lib/supabase'
 import { MAX_IMG, MB, localDay, processImage, sign, uploadBlob, dropMedia } from '@/lib/media'
+import { toast } from '@/lib/toast'
 
 export const PLACE_MAX_PHOTOS = 10   // khớp trigger wishlist_media_limit trong phase9.sql
 
@@ -73,7 +74,7 @@ export default function PlaceReview({ space, place, onClose, onDone }: {
       const { error } = await sb.from('wishlist_places').update({
         visited: true, stars: f.stars || null, review: f.review.trim() || null, visited_on: f.date || today,
       }).eq('id', place.id)
-      if (error) return alert('Không lưu được đánh giá: ' + error.message)
+      if (error) return toast('Không lưu được đánh giá: ' + error.message)
       // gỡ ảnh cũ đã bỏ (xóa tệp trước, dòng sau)
       if (gone.length) {
         const rm = old.filter((m: any) => gone.includes(m.id))

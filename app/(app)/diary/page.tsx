@@ -8,6 +8,7 @@ import Head from '@/components/Head'
 import DiaryForm, { MOOD } from '@/components/DiaryForm'
 import Lightbox, { LbItem } from '@/components/Lightbox'
 import { ok } from '@/lib/util'
+import { undoable } from '@/lib/toast'
 
 const PAGE = 20
 const SEL = '*, diary_media(id,path,thumb_path,sort)'
@@ -93,11 +94,19 @@ export default function Diary() {
   }, [])
 
   const del = async (e: any) => {
-    if (!confirm('Xóa bài này?')) return
-    if (!await ok(sb.from('diary_entries').delete().eq('id', e.id), 'Không xóa được')) return
-    const paths = (e.diary_media ?? []).flatMap((m: any) => [m.path, m.thumb_path].filter(Boolean))
-    if (paths.length) sb.storage.from('media').remove(paths)   // dòng đã xóa; tệp xóa sau, lỗi cũng không ảnh hưởng bài khác
-    lenRef.current = Math.max(0, lenRef.current - 1); setList(a => a.filter(x => x.id !== e.id))
+    // UX-06: ẩn ngay, cho Hoàn tác 5 giây rồi mới xóa thật
+    let snapshot: any[] = []
+    undoable({
+      text: 'Đã xóa bài nhật ký',
+      hide: () => { lenRef.current = Math.max(0, lenRef.current - 1); setList(a => { snapshot = a; return a.filter(x => x.id !== e.id) }) },
+      restore: () => { lenRef.current += 1; setList(a => a.some(x => x.id === e.id) ? a : snapshot.filter(x => x.id === e.id || a.some(y => y.id === x.id))) },
+      commit: async () => {
+        if (!await ok(sb.from('diary_entries').delete().eq('id', e.id), 'Không xóa được')) return false
+        const paths = (e.diary_media ?? []).flatMap((m: any) => [m.path, m.thumb_path].filter(Boolean))
+        if (paths.length) sb.storage.from('media').remove(paths)   // dòng đã xóa; tệp xóa sau, lỗi cũng không ảnh hưởng bài khác
+        return true
+      },
+    })
   }
   const openPhoto = async (e: any, i: number) => {
     const ms = (e.diary_media ?? []).slice().sort((a: any, b: any) => a.sort - b.sort)

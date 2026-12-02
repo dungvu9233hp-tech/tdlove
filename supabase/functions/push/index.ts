@@ -1,13 +1,20 @@
 // Edge Function `push`: gửi thông báo đẩy đến máy người kia khi có tin nhắn mới, cuộc gọi đến (CHAT-04, CALL-05)
 // các tương tác ở mục Giải trí: thả cảm xúc, bình luận, rủ xem cùng (phase14), lời rủ/đến lượt ở khu Trò chơi (phase24)
-// và khoảnh khắc mới, bình luận, trả lời bình luận ở mục Khoảnh khắc (phase25).
+// và khoảnh khắc mới, bình luận, trả lời bình luận ở mục Khoảnh khắc (phase25), bài và bình luận ở Góc Photobooth (v2).
+// v2: chạm "Nhớ em", câu hỏi mỗi ngày, tâm trạng, Cùng nhau làm (phase28/29). v2 (UX-10): trước khi gửi, hỏi notif_allowed() xem người nhận có tắt nhóm này hoặc đang trong giờ yên tĩnh không (phase27.sql).
 // Gọi từ app bằng supabase.functions.invoke('push', { body: { kind, text, clip } }), kind là một trong KINDS bên dưới.
 // `clip` là uuid của clip / ván chơi / khoảnh khắc, dùng để mở đúng chỗ khi bấm vào thông báo.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
-const KINDS = ['message', 'call', 'clip-react', 'clip-comment', 'together', 'game', 'moment', 'moment-comment', 'moment-reply']
+const KINDS = ['message', 'call', 'clip-react', 'clip-comment', 'together', 'game', 'moment', 'moment-comment', 'moment-reply', 'pb-post', 'pb-comment', 'nudge', 'daily', 'mood', 'bucket', 'letter', 'letter-open', 'song']
+// Nhóm để người nhận bật/tắt trong Cài đặt > Thông báo
+const GROUP: Record<string, string> = {
+  message: 'chat', call: 'call', 'clip-react': 'fun', 'clip-comment': 'fun', together: 'fun', game: 'games',
+  moment: 'moments', 'moment-comment': 'moments', 'moment-reply': 'moments', 'pb-post': 'photobooth', 'pb-comment': 'photobooth',
+  nudge: 'love', daily: 'love', mood: 'love', bucket: 'love', letter: 'love', 'letter-open': 'love', song: 'fun',
+}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const reply = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
@@ -26,7 +33,7 @@ Deno.serve(async req => {
 
     webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT')!, Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!)
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
-    const { data: subs } = await admin.from('push_subscriptions').select('endpoint,p256dh,auth').eq('space_id', me.space_id).neq('user_id', u.id)
+    const { data: subs } = await admin.from('push_subscriptions').select('endpoint,p256dh,auth,user_id').eq('space_id', me.space_id).neq('user_id', u.id)
     const title = me.display_name ?? 'Người ấy', t = String(text ?? '').slice(0, 100)
     const cid = typeof clip === 'string' && UUID.test(clip) ? clip : null
     const msgs: Record<string, { body: string; url: string; tag: string }> = {
@@ -39,10 +46,26 @@ Deno.serve(async req => {
       moment: { body: t ? `Đã đăng khoảnh khắc mới: ${t}` : 'Đã đăng một khoảnh khắc mới', url: cid ? `/moments?open=${cid}` : '/moments', tag: cid ? `moment-${cid}` : 'moment' },
       'moment-comment': { body: t ? `Bình luận: ${t}` : 'Có bình luận mới ở một khoảnh khắc', url: cid ? `/moments?open=${cid}` : '/moments', tag: cid ? `mcm-${cid}` : 'mcm' },
       'moment-reply': { body: t ? `Trả lời bình luận: ${t}` : 'Có người trả lời bình luận của bạn', url: cid ? `/moments?open=${cid}` : '/moments', tag: cid ? `mcm-${cid}` : 'mcm' },
+      'pb-post': { body: t ? `Đăng lên Góc Photobooth: ${t}` : 'Có bài mới ở Góc Photobooth', url: cid ? `/photobooth/gallery?open=${cid}` : '/photobooth/gallery', tag: cid ? `pb-${cid}` : 'pb' },
+      nudge: { body: t ? `Đã chạm vào tim bạn ${t} lần 💗` : 'Vừa chạm vào tim bạn 💗', url: '/', tag: 'nudge' },
+      daily: { body: 'Đã trả lời câu hỏi hôm nay. Trả lời luôn để xem câu của người ta nhé!', url: '/daily', tag: 'daily' },
+      mood: { body: t ? `Hôm nay ${t}. Hỏi thăm một câu nhé?` : 'Vừa cập nhật tâm trạng', url: '/chat', tag: 'mood' },
+      bucket: { body: t ? `Thêm vào "Cùng nhau làm": ${t}` : 'Có việc mới trong "Cùng nhau làm"', url: '/bucket', tag: 'bucket' },
+      letter: { body: t ? `Đã viết cho bạn một lá thư "${t}" 💌` : 'Đã viết cho bạn một lá thư 💌', url: '/letters', tag: 'letter' },
+      'letter-open': { body: t ? `Đã mở lá thư "${t}" của bạn 💞` : 'Đã mở một lá thư của bạn 💞', url: '/letters', tag: 'letter-open' },
+      song: { body: t ? `Thêm bài hát chung: ${t} 🎵` : 'Có bài hát mới cho hai đứa 🎵', url: '/songs', tag: 'song' },
+      'pb-comment': { body: t ? `Bình luận ở Góc Photobooth: ${t}` : 'Có bình luận mới ở Góc Photobooth', url: cid ? `/photobooth/gallery?open=${cid}` : '/photobooth/gallery', tag: cid ? `pbc-${cid}` : 'pbc' },
     }
     const payload = JSON.stringify({ kind, title, ...msgs[kind] })
-    let sent = 0
+    // UX-10: hỏi một lần cho mỗi người nhận; chưa chạy phase27.sql (hàm không có) thì cứ gửi như cũ
+    const allow = new Map<string, boolean>()
+    for (const id of new Set((subs ?? []).map(s => s.user_id))) {
+      const { data, error } = await admin.rpc('notif_allowed', { uid: id, grp: GROUP[kind] })
+      allow.set(id, error ? true : data !== false)
+    }
+    let sent = 0, skipped = 0
     for (const s of subs ?? []) {
+      if (!allow.get(s.user_id)) { skipped++; continue }
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: kind === 'call' ? 30 : kind === 'together' ? 600 : 3600, urgency: 'high' })
         sent++
@@ -51,6 +74,6 @@ Deno.serve(async req => {
         else console.error('push', e?.statusCode, e?.body)
       }
     }
-    return reply({ sent })
+    return reply({ sent, skipped })
   } catch (e) { console.error(e); return reply({ error: 'server' }, 500) }
 })

@@ -7,6 +7,7 @@ import Couple3D from '@/components/Couple3D'
 import { useApp } from '@/lib/ctx'
 import { daysTogether, ok } from '@/lib/util'
 import { SLOTS, SLOT_LABEL, VISUAL, lookFor, pts, swatch, type Char, type Item, type Slot, type Stats } from '@/lib/shop'
+import { ask } from '@/lib/toast'
 
 type Buy = { for_user: string; item_id: string }
 
@@ -67,7 +68,7 @@ export default function Level() {
   const run = async (fn: () => Promise<void>) => { if (busy) return; setBusy(true); try { await fn() } finally { setBusy(false) } }
   const pick = (sex: 'f' | 'm') => run(async () => { if (await ok(sb.rpc('pick_char', { p_sex: sex }), 'Không chọn được nhân vật')) await load() })
   const swap = () => run(async () => {
-    if (!confirm('Đổi chỗ hai nhân vật? Chỉ làm được khi chưa mua món nào.')) return
+    if (!await ask('Đổi chỗ hai nhân vật? Chỉ làm được khi chưa mua món nào.')) return
     if (await ok(sb.rpc('swap_chars'), 'Không đổi chỗ được')) await load()
   })
   const act = () => run(async () => {
@@ -126,6 +127,7 @@ export default function Level() {
           <div className="k li"><b>Cách kiếm điểm</b>
             <div className="s">Mỗi ngày bên nhau: +{stats.rules.day_shared} điểm chung ({stats.days} ngày = {pts(stats.days * stats.rules.day_shared)} điểm).</div>
             <div className="s">Mỗi ảnh gửi trong chat: +{stats.rules.img_shared} điểm chung và +{stats.rules.img_personal} điểm riêng cho người gửi, tối đa {stats.rules.img_daily_cap} ảnh mỗi ngày mỗi người. Đã tính: {me.display_name} {myP?.images ?? 0} ảnh{partner ? `, ${partner.display_name} ${pP?.images ?? 0} ảnh` : ''}.</div>
+            {stats.rules.daily_shared != null && <div className="s">Mỗi ngày cả hai cùng trả lời câu hỏi: +{stats.rules.daily_shared} điểm chung ({stats.daily_days ?? 0} ngày). Mỗi việc &quot;Cùng nhau làm&quot; đã xong: +{stats.rules.bucket_shared} điểm chung ({stats.bucket_done ?? 0} việc).</div>}
             <div className="s">Cấp độ tính theo tổng điểm đã kiếm nên tiêu điểm không làm tụt cấp.</div>
             {!space.start_date && <div className="s">Hai đứa chưa chọn ngày bắt đầu yêu: vào Trang chủ chọn ngày để tích điểm theo ngày.</div>}
           </div>

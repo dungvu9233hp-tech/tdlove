@@ -5,6 +5,7 @@ import { useApp } from '@/lib/ctx'
 import { ok } from '@/lib/util'
 import { TRIP_CHANGED, TRIP_STOP, fmtDur, fmtKm, loadPoints, startTrip } from '@/lib/trip'
 import { AWAKE_KEY } from '@/components/TripBar'
+import { ask } from '@/lib/toast'
 
 export type Route = { points: [number, number][]; name: string; mine: boolean }
 const day = (s: string) => new Date(s).toLocaleDateString('vi-VN')
@@ -51,11 +52,11 @@ export default function TripPanel({ onShow }: { onShow: (r: Route | null) => voi
   }
   const share = async (t: any) => { if (await ok(sb.from('trips').update({ shared: !t.shared }).eq('id', t.id), 'Không đổi được chế độ chia sẻ')) load() }
   async function del(t: any) {
-    if (!confirm(`Xóa hành trình “${t.name}”? Toàn bộ các điểm đã ghi sẽ bị xóa vĩnh viễn.`)) return
+    if (!await ask(`Xóa hành trình “${t.name}”? Toàn bộ các điểm đã ghi sẽ bị xóa vĩnh viễn.`)) return
     if (await ok(sb.from('trips').delete().eq('id', t.id), 'Không xóa được hành trình')) { if (openId === t.id) { setOpenId(null); onShow(null) } load() }
   }
   async function delAll() {
-    if (!confirm(`Xóa tất cả ${mine.length} hành trình đã ghi của bạn? Không khôi phục được.`)) return
+    if (!await ask(`Xóa tất cả ${mine.length} hành trình đã ghi của bạn? Không khôi phục được.`)) return
     if (await ok(sb.from('trips').delete().eq('user_id', me.id).not('ended_at', 'is', null), 'Không xóa được')) { setOpenId(null); onShow(null); load() }
   }
 

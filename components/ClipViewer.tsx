@@ -5,6 +5,7 @@ import { ok } from '@/lib/util'
 import { notifyPartner } from '@/lib/push'
 import { clamp2, dmy, embedSrc, hhmm, REACTS, type Clip, type Comment } from '@/lib/clips'
 import type { Together } from '@/lib/together'
+import { toast } from '@/lib/toast'
 
 type Props = {
   clip: Clip; me: any; pn: string; tg: Together
@@ -178,7 +179,7 @@ export default function ClipViewer({ clip, me, pn, tg, join, onClose, onDelete, 
     setCbusy(true)
     const r = await sb.from('clip_comments').insert({ clip_id: clip.id, space_id: clip.space_id, author: me.id, body }).select('id,clip_id,author,body,created_at').single()
     setCbusy(false)
-    if (r.error) return alert('Không gửi được bình luận: ' + r.error.message)
+    if (r.error) return toast('Không gửi được bình luận: ' + r.error.message)
     setCt(''); setCm(a => a && (a.some(x => x.id === r.data.id) ? a : [...a, r.data as Comment]))
     if (!(tog && pin)) notifyPartner('clip-comment', body.slice(0, 80))
   }

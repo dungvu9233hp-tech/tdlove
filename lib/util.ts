@@ -1,3 +1,4 @@
+import { toast } from '@/lib/toast'
 export async function shrink(f: File): Promise<Blob> {
   const bmp = await createImageBitmap(f)
   const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height))
@@ -29,7 +30,7 @@ export const safeUrl = (u?: string | null): string | undefined => {
 // Chạy một lệnh ghi của Supabase; lỗi thì báo cho người dùng thay vì im lặng, trả về true nếu thành công
 export async function ok(q: PromiseLike<{ error: { message: string } | null }>, what = 'Không lưu được'): Promise<boolean> {
   const { error } = await q
-  if (error) { alert(`${what}: ${error.message}`); return false }
+  if (error) { toast(`${what}: ${error.message}`); return false }
   return true
 }
 // Số ngày bên nhau tính theo NGÀY LỊCH CỦA MÁY (không phụ thuộc UTC), ngày bắt đầu yêu là ngày 1

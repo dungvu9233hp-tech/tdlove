@@ -1,0 +1,40 @@
+/* ============================================================
+   tdlove · token thiết kế (UI-01)
+   MỘT nguồn duy nhất cho màu, chữ, bóng, chuyển động. globals.css (bố cục) và skin.css (giao diện
+   "Công chúa nũng nịu") chỉ dùng var(--…) từ đây. Đổi một giá trị ở đây là cả app đổi theo.
+   Chế độ tối nằm ở cuối tệp (UI-03).
+   ============================================================ */
+:root{
+  /* Chữ: Mali cho tiêu đề (nét viết tay, đủ dấu tiếng Việt), Quicksand cho thân bài. Tự host, xem app/layout.tsx (UI-02) */
+  --f1:'Mali','Quicksand',system-ui,sans-serif;
+  --f2:'Quicksand',system-ui,-apple-system,'Segoe UI',sans-serif;
+  /* Màu thương hiệu */
+  --ink:#4A1D35;--ink2:#8A4E6C;--pink:#FF9DBF;--shadow:#F9CFE0;
+  --rose:#EE6A9C;--rose-d:#C93C77;--blush:#FFE9F1;--blush2:#FFD3E3;--peach:#FFEBDD;--lav:#F3E8FF;
+  --gold:#F2B33D;--gold-d:#C93C77;--gold-l:#F9CFE0;--cream:#FFF2F7;--pearl:#FFFAFC;--stitch:#F5B9D0;
+  /* Màu theo vai trò: nền thẻ, nền trang, trạng thái */
+  --surface:#FFFAFC;--page:#F8DDE8;--on-rose:#fff;
+  --fill:#C93C77;--fill-d:#8E2358;--sel:#FF9DBF;--link:#A52D61;   /* nền tô đầy (nút chính, huy hiệu) + bóng của nó; nền ô/chip đang chọn */
+  --ok:#2F8A5B;--ok-bg:#DDF3E6;--err:#D23B57;--err-d:#99203A;--err-bg:#FDE1E7;
+  --line:rgba(201,60,119,.14);--line2:rgba(201,60,119,.3);
+  /* Bóng và chuyển động */
+  --sh1:0 3px 0 #F9CFE0;--sh2:0 4px 0 #F6BCD3;--glow:none;
+  --spring:cubic-bezier(.3,1.5,.5,1);--ease:cubic-bezier(.2,.9,.25,1);
+  --gh:repeating-linear-gradient(0deg,rgba(238,106,156,.07) 0 14px,transparent 14px 28px),repeating-linear-gradient(90deg,rgba(238,106,156,.07) 0 14px,transparent 14px 28px);
+  color-scheme:light;
+}
+
+/* UI-03: chế độ tối "Đêm hồng". Bật khi <html data-theme="dark"> (lib/theme.ts đặt trước khi vẽ trang).
+   Cùng tên biến, chỉ đổi giá trị: nền mận đậm, chữ kem hồng, điểm nhấn hồng sáng. Tương phản chữ ≥ 4.5:1 trên mọi nền thẻ. */
+:root[data-theme=dark]{
+  --ink:#F7E4EE;--ink2:#CFA9BD;--pink:#FF8FB8;--shadow:#12060C;
+  --rose:#F0709F;--rose-d:#FF7FAE;--blush:#331726;--blush2:#4A2337;--peach:#36241B;--lav:#2B2140;
+  --gold:#F2B33D;--gold-d:#FF7FAE;--gold-l:#5A2E45;--cream:#1E0E17;--pearl:#2A1521;--stitch:#5A2E45;
+  --surface:#2A1521;--page:#140910;--on-rose:#fff;
+  --fill:#C93C77;--fill-d:#6E1838;--sel:#8C2E5C;--link:#FF8FB8;
+  --ok:#6FD39C;--ok-bg:#183A29;--err:#FF6B86;--err-d:#7A1A2E;--err-bg:#40141F;
+  --line:rgba(255,160,200,.14);--line2:rgba(255,160,200,.28);
+  --sh1:0 3px 0 #12060C;--sh2:0 4px 0 #0C0408;
+  --gh:repeating-linear-gradient(0deg,rgba(255,143,184,.035) 0 14px,transparent 14px 28px),repeating-linear-gradient(90deg,rgba(255,143,184,.035) 0 14px,transparent 14px 28px);
+  color-scheme:dark;
+}

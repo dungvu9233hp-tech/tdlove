@@ -1,0 +1,17 @@
+/* UI-08: màn hình rộng (máy tính, iPad ngang): thanh điều hướng thành cột bên trái, nội dung rộng hơn.
+   Nạp SAU skin.css và dark.css để ghi đè kích thước của thanh điều hướng. */
+@media (min-width:900px){
+  .p{max-width:1100px;padding-left:252px}
+  .nav{position:absolute;left:16px;top:16px;bottom:auto;width:220px;margin:0;flex-direction:column;justify-content:flex-start;gap:4px;padding:10px;border-radius:28px}
+  .nav a,.nav>button{flex:none;height:48px;flex-direction:row;justify-content:flex-start;gap:12px;font:700 15px/1.2 var(--f2);padding:0 14px;white-space:nowrap}
+  .nav-ind{left:10px;right:10px;width:auto;top:10px;bottom:auto;height:48px;transform:translateY(calc(var(--i,0)*52px))}
+  .nav-badge{right:-8px}
+  .b{padding-left:24px;padding-right:24px}
+  .h{padding-left:24px;padding-right:24px}
+  .tst-wrap{bottom:24px}
+  .more-bg,.ask-bg{align-items:center}
+  .more,.ask{border-radius:26px;max-width:560px}
+  .more-grid{grid-template-columns:repeat(5,1fr)}
+  .badge-grid,.env-grid{grid-template-columns:repeat(3,1fr)}
+  .mood-grid{grid-template-columns:repeat(8,1fr)}
+}

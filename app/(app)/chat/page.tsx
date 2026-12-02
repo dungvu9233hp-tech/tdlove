@@ -8,6 +8,12 @@ import Avatar from '@/components/Avatar'
 import { notifyPartner } from '@/lib/push'
 import { gifCols, gifOf, type GifRef } from '@/lib/gif'
 import { GifImg, GifPanel } from '@/components/Gif'
+import { toast } from '@/lib/toast'
+import { useDraft } from '@/lib/draft'
+import { patchHome } from '@/lib/home'
+import { takeShared } from '@/lib/shared'
+import StatusBar from '@/components/Status'
+import HandLetter, { LetterBubble, LETTER_MARK } from '@/components/HandLetter'
 
 const PAGE = 50
 const MAX_VIDEO = 50 * 1048576          // gói Supabase miễn phí chỉ nhận tối đa 50 MB mỗi file
@@ -24,6 +30,52 @@ const micMime = () => ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'aud
 export default function Chat() {
   const { me, space, partner } = useApp()
   const [msgs, set] = useState<any[]>([]); const [t, setT] = useState('')
+  const draft = useDraft(`${me.id}:chat`, t, setT, '')   // UX-04
+  const [letter, setLetter] = useState(false)   // NEW-08
+  // UX-05: hàng đợi khi mất mạng. Tin chữ gửi lúc offline nằm ở đây (lưu trong máy), có mạng thì tự gửi theo đúng thứ tự.
+  type Out = { tid: string; body: string; reply_to: string | null; at: string }
+  const OB = `tdlove:outbox:${me.id}`
+  const [outbox, setOutbox] = useState<Out[]>(() => { try { return JSON.parse(localStorage.getItem(OB) ?? '[]') } catch { return [] } })
+  useEffect(() => { try { localStorage.setItem(OB, JSON.stringify(outbox)) } catch { } }, [outbox, OB])
+  const flushing = useRef(false)
+  const flush = useCallback(async () => {
+    if (flushing.current || !navigator.onLine) return
+    flushing.current = true
+    try {
+      for (;;) {
+        const q: Out[] = JSON.parse(localStorage.getItem(OB) ?? '[]'); const o = q[0]; if (!o) break
+        const { data, error } = await sb.from('messages').insert({ space_id: space.id, body: o.body, reply_to: o.reply_to }).select().single()
+        if (error) { if (!navigator.onLine || /fetch|network/i.test(error.message)) break; toast.err('Không gửi được tin đang chờ: ' + error.message) }
+        else { set(a => a.some(x => x.id === data.id) ? a : [...a, data]); notifyPartner('message', o.body) }
+        const rest = q.slice(1); localStorage.setItem(OB, JSON.stringify(rest)); setOutbox(rest)
+      }
+    } finally { flushing.current = false }
+  }, [OB, space.id])
+  useEffect(() => { flush(); window.addEventListener('online', flush); return () => window.removeEventListener('online', flush) }, [flush])
+  const queue = (body: string) => {
+    setOutbox(o => [...o, { tid: crypto.randomUUID(), body, reply_to: reply?.id ?? null, at: new Date().toISOString() }]); setReply(null)
+    toast.info('Đang mất mạng. Tin sẽ tự gửi khi có mạng lại.')
+  }
+  // UX-07: vuốt sang phải một tin để trả lời (điện thoại); vẫn có nút "Trả lời" khi chạm vào tin
+  const swipe = (m: any) => {
+    let x0 = 0, y0 = 0, on = false
+    return {
+      onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => { if (e.pointerType !== 'touch') return; x0 = e.clientX; y0 = e.clientY; on = true },
+      onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => { if (!on) return; const dx = e.clientX - x0, dy = Math.abs(e.clientY - y0); if (dy > 30) { on = false; e.currentTarget.style.transform = ''; return } if (dx > 0) e.currentTarget.style.transform = `translateX(${Math.min(dx, 80)}px)` },
+      onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => { if (!on) return; on = false; const dx = e.clientX - x0; e.currentTarget.style.transform = ''; if (dx > 60) { setReply(m); try { navigator.vibrate?.(20) } catch { } } },
+      onPointerCancel: (e: React.PointerEvent<HTMLDivElement>) => { on = false; e.currentTarget.style.transform = '' },
+    }
+  }
+  // UX-02: /chat?shared=1 gửi luôn ảnh/video vừa chia sẻ vào app; /chat?text=… điền sẵn chữ để bấm gửi
+  const sharedDone = useRef(false)
+  useEffect(() => {
+    if (sharedDone.current) return
+    const q = new URLSearchParams(location.search), txt = q.get('text')
+    if (!q.get('shared') && !txt) return
+    sharedDone.current = true; window.history.replaceState(null, '', location.pathname)
+    if (txt) setT(txt)
+    const f = takeShared(); if (f.length) sendFiles(f)
+  }) // eslint-disable-line react-hooks/exhaustive-deps
   const [more, setMore] = useState(false); const [loadingOld, setLoadingOld] = useState(false)
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [sel, setSel] = useState<string | null>(null)          // tin đang chọn (hiện thả cảm xúc, trả lời)
@@ -40,6 +92,7 @@ export default function Chat() {
   // Phải await: query builder của Supabase chỉ gửi request khi được await/then
   const markSeen = async () => {
     const { error } = await sb.from('messages').update({ seen_at: new Date().toISOString() }).neq('sender', me.id).is('seen_at', null)
+    if (!error) patchHome({ unread: 0 })   // chấm số trên tab Chat tắt ngay
     if (error) console.error('markSeen', error.message)
   }
   // Link ảnh/video/thoại là link ký có thời hạn; ký một lượt cho các tệp chưa có link
@@ -84,7 +137,7 @@ export default function Chat() {
     setLoadingOld(true)
     const { data, error } = await sb.from('messages').select('*').lt('created_at', msgs[0].created_at).order('created_at', { ascending: false }).limit(PAGE)
     setLoadingOld(false)
-    if (error) return alert('Không tải được tin cũ: ' + error.message)
+    if (error) return toast('Không tải được tin cũ: ' + error.message)
     stick.current = false; prevH.current = box.current?.scrollHeight ?? 0
     set(a => [...(data ?? []).reverse().filter(m => !a.some(x => x.id === m.id)), ...a]); setMore((data?.length ?? 0) === PAGE)
   }
@@ -104,7 +157,7 @@ export default function Chat() {
   // Gửi một tin; hiện ngay trên máy mình không chờ realtime (realtime sẽ không chèn trùng)
   async function post(row: any, note?: string): Promise<boolean> {
     const { data, error } = await sb.from('messages').insert({ space_id: space.id, body: '', ...row, reply_to: reply?.id ?? null }).select().single()
-    if (error) { alert('Không gửi được: ' + error.message); return false }
+    if (error) { toast('Không gửi được: ' + error.message); return false }
     stick.current = true; set(a => a.some(x => x.id === data.id) ? a : [...a, data]); setReply(null)
     notifyPartner('message', note ?? KIND_NOTE[row.kind] ?? row.body)
     return true
@@ -112,7 +165,8 @@ export default function Chat() {
   async function send() {
     const body = t.trim(); if (!body) return
     setT(''); setEmoji(false)
-    if (!await post({ body }, body)) setT(body)             // gửi lỗi thì trả lại chữ để gửi lại
+    if (!navigator.onLine) return queue(body)               // UX-05
+    if (!await post({ body }, body)) { if (!navigator.onLine) queue(body); else setT(body) }   // gửi lỗi thì trả lại chữ để gửi lại
   }
   // Gửi một GIF (tải lên hoặc link GIPHY); đang trả lời một tin thì gắn vào tin đó như mọi tin khác
   async function sendGif(g: GifRef) {
@@ -125,29 +179,29 @@ export default function Chat() {
   }
   const sendLoc = () => navigator.geolocation.getCurrentPosition(
     p => { post({ kind: 'location', body: 'Vị trí của mình', lat: p.coords.latitude, lng: p.coords.longitude }) },
-    () => alert('Không lấy được vị trí. Hãy cho phép truy cập vị trí.'), { enableHighAccuracy: true })
+    () => toast('Không lấy được vị trí. Hãy cho phép truy cập vị trí.'), { enableHighAccuracy: true })
 
   // CHAT-02: gửi ảnh (nén trước khi tải) và video ngắn
-  async function sendFiles(list: FileList | null) {
+  async function sendFiles(list: FileList | File[] | null, note = '') {
     const files = Array.from(list ?? []).slice(0, 5); if (file.current) file.current.value = ''
     for (const f of files) {
       try {
         setBusy(`Đang gửi ${f.name}…`)
         const vid = f.type.startsWith('video/')
-        if (!vid && !f.type.startsWith('image/')) { alert(`${f.name}: chỉ gửi được ảnh hoặc video`); continue }
-        if (vid && f.size > MAX_VIDEO) { alert(`${f.name}: video lớn hơn 50 MB (giới hạn của gói Supabase miễn phí)`); continue }
+        if (!vid && !f.type.startsWith('image/')) { toast(`${f.name}: chỉ gửi được ảnh hoặc video`); continue }
+        if (vid && f.size > MAX_VIDEO) { toast(`${f.name}: video lớn hơn 50 MB (giới hạn của gói Supabase miễn phí)`); continue }
         const path = `${space.id}/${me.id}/${crypto.randomUUID()}.${vid ? (f.name.split('.').pop() || 'mp4').toLowerCase() : 'jpg'}`
         const { error } = await sb.storage.from('media').upload(path, vid ? f : await shrink(f), { contentType: vid ? f.type : 'image/jpeg' })
-        if (error) { alert(`Không tải ${f.name} lên được: ${error.message}`); continue }
-        if (!await post({ kind: vid ? 'video' : 'image', media_path: path })) { await sb.storage.from('media').remove([path]); break }
-      } catch (e: any) { alert(`${f.name}: ${e?.message ?? 'không xử lý được tệp'}`) }
+        if (error) { toast(`Không tải ${f.name} lên được: ${error.message}`); continue }
+        if (!await post({ kind: vid ? 'video' : 'image', media_path: path, ...(note ? { body: note } : {}) }, note || undefined)) { await sb.storage.from('media').remove([path]); break }
+      } catch (e: any) { toast(`${f.name}: ${e?.message ?? 'không xử lý được tệp'}`) }
     }
     setBusy('')
   }
 
   // CHAT-06: tin nhắn thoại, bấm để bắt đầu ghi, bấm lần nữa để gửi (tối đa 2 phút)
   async function startRec() {
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return alert('Trình duyệt này chưa hỗ trợ ghi âm.')
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return toast('Trình duyệt này chưa hỗ trợ ghi âm.')
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
       const mime = micMime(), r = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined)
@@ -162,13 +216,13 @@ export default function Chat() {
         const path = `${space.id}/${me.id}/${crypto.randomUUID()}.${ext}`
         setBusy('Đang gửi tin nhắn thoại…')
         const { error } = await sb.storage.from('media').upload(path, new Blob(chunks.current, { type }), { contentType: type })
-        if (error) alert('Không tải tin nhắn thoại lên được: ' + error.message)
+        if (error) toast('Không tải tin nhắn thoại lên được: ' + error.message)
         else if (!await post({ kind: 'voice', media_path: path, duration: secs })) await sb.storage.from('media').remove([path])
         setBusy('')
       }
       r.start(); setRec(0)
       recTick.current = setInterval(() => setRec(s => { const n = (s ?? 0) + 1; if (n >= MAX_VOICE) r.state === 'recording' && r.stop(); return n }), 1000)
-    } catch { alert('Không mở được micro. Hãy cho phép quyền truy cập micro trong trình duyệt (và mở app bằng https).') }
+    } catch { toast('Không mở được micro. Hãy cho phép quyền truy cập micro trong trình duyệt (và mở app bằng https).') }
   }
   const stopRec = (cancel = false) => { cancelled.current = cancel; if (mr.current?.state === 'recording') mr.current.stop() }
   useEffect(() => () => { cancelled.current = true; clearInterval(recTick.current); if (mr.current?.state === 'recording') mr.current.stop() }, [])
@@ -183,6 +237,7 @@ export default function Chat() {
 
   function body(m: any) {
     const u = m.media_path ? urls[m.media_path] : undefined
+    if (m.kind === 'image' && m.body === LETTER_MARK) return <LetterBubble url={u} mine={m.sender === me.id} />
     if (m.kind === 'image') return u ? <a href={u} target="_blank" rel="noreferrer"><img src={u} alt="Ảnh trong tin nhắn" loading="lazy" style={{ display: 'block', maxWidth: '100%', maxHeight: 320, borderRadius: 14 }} /></a> : <span className="s">Đang tải ảnh…</span>
     if (m.kind === 'video') return u ? <video src={u} controls playsInline preload="metadata" style={{ display: 'block', maxWidth: '100%', maxHeight: 320, borderRadius: 14 }} /> : <span className="s">Đang tải video…</span>
     if (m.kind === 'voice') return u ? <div><audio src={u} controls preload="metadata" style={{ width: '100%', minWidth: 200 }} /><div className="s">Tin nhắn thoại {m.duration ? clock(m.duration) : ''}</div></div> : <span className="s">Đang tải tin nhắn thoại…</span>
@@ -200,6 +255,7 @@ export default function Chat() {
 
   return <>
     <Head t={pn} lead={<Avatar p={partner} size={34} />}><button className="pill" onClick={() => { setSearching(s => !s); setQ(''); setHits(null) }}>{searching ? 'Đóng' : 'Tìm'}</button><button className="pill" onClick={() => call(false)}>Gọi</button><button className="pill" onClick={() => call(true)}>Video</button></Head>
+    <StatusBar />
     {searching && <div style={{ padding: '0 18px 8px' }}>
       <label className="k s"><input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Tìm trong tin nhắn…" aria-label="Tìm tin nhắn" /></label>
     </div>}
@@ -216,12 +272,12 @@ export default function Chat() {
           const newDay = i === 0 || dmy(msgs[i - 1].created_at) !== dmy(m.created_at)
           return <div key={m.id} style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 'none' }}>
             {newDay && <div className="s" style={{ textAlign: 'center' }}>{dmy(m.created_at)}</div>}
-            <div className={`k ${mine ? 'pk me' : 'you'}`} style={sel === m.id ? { outline: '3px solid var(--ink2)' } : undefined}>
+            <div className={`k swipe ${mine ? 'pk me' : 'you'}`} style={sel === m.id ? { outline: '3px solid var(--ink2)' } : undefined} {...swipe(m)}>
               {m.reply_to && <div className="s" style={{ borderLeft: '3px solid var(--ink2)', paddingLeft: 8, marginBottom: 6 }}>{orig ? `${orig.sender === me.id ? 'Bạn' : pn}: ${snippet(orig)}` : 'Trả lời một tin trước đó'}</div>}
-              <div role="button" tabIndex={0} aria-label="Chọn tin nhắn để trả lời hoặc thả cảm xúc" style={{ cursor: 'pointer' }}
-                onClick={e => { if ((e.target as HTMLElement).closest('a,audio,video,button')) return; setSel(sel === m.id ? null : m.id) }}
-                onKeyDown={e => { if (e.key === 'Enter') setSel(sel === m.id ? null : m.id) }}>{body(m)}</div>
-              <div className="s" style={{ fontSize: 14, marginTop: 4, textAlign: mine ? 'right' : 'left' }}>{hhmm(m.created_at)}</div>
+              {/* UI-10: chạm vào tin để chọn (chuột/ngón tay); người dùng bàn phím/trình đọc màn hình dùng nút ⋯ bên cạnh giờ, không lồng nút trong nút */}
+              <div style={{ cursor: 'pointer' }} onClick={e => { if ((e.target as HTMLElement).closest('a,audio,video,button')) return; setSel(sel === m.id ? null : m.id) }}>{body(m)}</div>
+              <div className="s" style={{ fontSize: 14, marginTop: 4, display: 'flex', alignItems: 'center', gap: 4, justifyContent: mine ? 'flex-end' : 'flex-start' }}>{hhmm(m.created_at)}
+                <button className="msg-more" onClick={() => setSel(sel === m.id ? null : m.id)} aria-expanded={sel === m.id} aria-label="Trả lời hoặc thả cảm xúc cho tin này">⋯</button></div>
               {chips(m)}
               {sel === m.id && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
                 {REACT.map(e => <button key={e} className={`pill ${m.reactions?.[me.id] === e ? 'on' : ''}`} onClick={() => react(m, e)} aria-label={`Thả ${e}`}>{e}</button>)}
@@ -230,6 +286,10 @@ export default function Chat() {
             </div>
           </div>
         })}
+        {outbox.map(o => <div key={o.tid} className="k pk me outbox" style={{ flex: 'none' }}>
+          <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{o.body}</div>
+          <div className="s" style={{ fontSize: 13, marginTop: 4, textAlign: 'right' }}>⏳ Đang chờ mạng · <button className="linkish" onClick={() => setOutbox(a => a.filter(x => x.tid !== o.tid))}>Bỏ</button></div>
+        </div>)}
         {lastMine && <div className="s" style={{ textAlign: 'right', flex: 'none' }}>{lastMine.seen_at ? 'Đã xem' : 'Đã gửi'}</div>}
         {typing && <div className="s" role="status" style={{ flex: 'none' }}>{pn} đang nhập…</div>}
         <div ref={end} />
@@ -238,6 +298,7 @@ export default function Chat() {
     <div style={{ padding: '0 18px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
       {busy && <div className="s" role="status">{busy}</div>}
       {reply && <div className="k li s" style={{ display: 'flex', gap: 8, alignItems: 'center' }}><span style={{ flex: 1 }}>Trả lời {reply.sender === me.id ? 'chính mình' : pn}: {snippet(reply)}</span><button className="pill" onClick={() => setReply(null)} aria-label="Hủy trả lời">×</button></div>}
+      {letter && <HandLetter to={pn} onClose={() => setLetter(false)} onSend={async f => { await sendFiles([f], LETTER_MARK); setLetter(false) }} />}
       {gifOpen && <GifPanel spaceId={space.id} meId={me.id} onPick={sendGif} onClose={() => setGifOpen(false)} />}
       {emoji && <div className="k" style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>{EMOJI.map(e => <button key={e} className="pill" style={{ border: 0, fontSize: 24, padding: '2px 6px' }} onClick={() => setT(v => v + e)} aria-label={`Chèn ${e}`}>{e}</button>)}</div>}
       {rec !== null ? <div className="row">
@@ -251,6 +312,7 @@ export default function Chat() {
           <button className="pill" onClick={sendLoc}>Vị trí</button>
           <button className={`pill ${emoji ? 'on' : ''}`} onClick={() => { setEmoji(v => !v); setGifOpen(false) }} aria-label="Chọn emoji">😊</button>
           <button className={`pill ${gifOpen ? 'on' : ''}`} onClick={() => { setGifOpen(v => !v); setEmoji(false) }} aria-label="Chọn GIF" aria-expanded={gifOpen}>GIF</button>
+          <button className="pill" onClick={() => setLetter(true)} aria-label="Viết thư tay">✍️</button>
         </div>
         <div className="row">
           <label className="k s"><input value={t} onChange={e => typed(e.target.value)} onKeyDown={e => e.key === 'Enter' && send()} placeholder="Nhắn gì đó cho người ấy…" aria-label="Nội dung tin nhắn" /></label>

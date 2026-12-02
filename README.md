@@ -232,3 +232,82 @@ Cách bật:
 Lưu ý: thông báo đẩy (push) ra máy chưa có cho phần này vì Edge Function `push` chỉ biết các loại thông báo cũ; thông báo trong app (chuông, toast) thì có.
 
 Chạy thử SQL trên Postgres thường: tạo database rỗng rồi chạy `psql -v ON_ERROR_STOP=1 -f supabase/tests/phase25_stub.sql -f supabase/phase25.sql -f supabase/phase26.sql -f supabase/tests/phase26_test.sql` từ thư mục gốc dự án; cuối cùng in `ALL phase26 tests passed`.
+
+## tdlove v2 (theo SRS cải tiến)
+
+Các thay đổi của v2 làm theo 4 giai đoạn trong SRS. Phần SQL nằm ở `supabase/phase27.sql` trở đi; chạy lần lượt **sau `phase26.sql`**, **trước khi** đưa bản app mới lên Vercel. Tất cả chạy lại nhiều lần vẫn an toàn.
+
+### Giai đoạn 1: Nền tảng
+
+- **Một bộ token thiết kế** (UI-01): mọi màu, chữ, bóng nằm ở `app/tokens.css`. `globals.css` (bố cục) và `skin.css` (giao diện hồng) không còn tự khai báo biến.
+- **Font tự host** (UI-02): Quicksand và Mali lấy từ gói `@fontsource`, không gọi Google Fonts nữa. Mất mạng vẫn đúng font.
+- **Thông báo nổi và hộp xác nhận** (UI-07): bỏ hết `alert()`/`confirm()` của trình duyệt. Dùng `toast('…')`, `toast.err('…')`, `await ask('Xóa…?')` trong `lib/toast.ts`; giao diện ở `components/Toaster.tsx`.
+- **Hoàn tác** (UX-06): xóa Khoảnh khắc không hỏi nữa mà cho "Hoàn tác" 5 giây (vẫn vào thùng rác 30 ngày như cũ). Xóa nhật ký cũng có Hoàn tác (`undoable()` trong `lib/toast.ts`: ẩn ngay, 5 giây sau mới xóa thật).
+- **Khung chờ** (UI-06): mở app, Trang chủ, Hộp thời gian, Giải trí hiện khung xám nhấp nháy đúng hình nội dung thay cho chữ "Đang tải…".
+- **Trang chủ một lời gọi** (UX-01): chạy `supabase/phase27.sql` để có hàm `home_summary(d)`; Trang chủ gọi 1 lần thay cho 8 truy vấn và nhớ kết quả lần trước trong máy để mở là thấy ngay. Chưa chạy SQL thì app tự dùng cách cũ.
+- **Lưu nháp** (UX-04): ô Chat, bài nhật ký mới và thư Hộp thời gian tự lưu nháp trong máy; mở lại thấy dòng "Đã mở lại bản nháp chưa lưu · Bỏ nháp".
+- **Dọn dự án** (NFR-08): các tệp `.patch`, script vá cũ và PDF yêu cầu chuyển vào `docs/`; thêm `npm run typecheck` và GitHub Actions (`.github/workflows/build.yml`) chạy kiểm tra kiểu + build mỗi lần push.
+
+### Giai đoạn 2: Điều hướng, chế độ tối, chia sẻ, thông báo
+
+- **Chế độ tối "Đêm hồng"** (UI-03): Cài đặt > Giao diện chọn Sáng / Tối / Theo máy (lưu ở từng máy). Màu tối nằm ở cuối `app/tokens.css`, phần ghi đè những chỗ còn viết cứng màu ở `app/dark.css`. Màn hình mới chỉ cần dùng `var(--…)` là tự có chế độ tối.
+- **Thanh điều hướng mới** (UI-05): 4 tab (Trang chủ, Khoảnh khắc, Chat, Bản đồ) + tab **Thêm** mở bảng lưới mọi khu chức năng. Chấm đỏ có số trên tab Chat (tin chưa đọc) và tab Thêm (clip, ván, hộp thời gian đang chờ). Danh mục các khu nằm ở `lib/sections.ts`.
+- **Trang chủ mới** (UI-04): thẻ "Đang chờ bạn" gom tin nhắn, hộp thời gian, ván cờ, clip mới (chỉ hiện khi có việc), rồi mốc sắp tới, chuyến đi, ngày này năm trước, và lưới lối tắt "Góc của hai đứa" thay cho danh sách 9 dòng.
+- **Màu thanh trạng thái** (UI-11): `theme_color` trong manifest và trong trang dùng chung một màu, đổi theo sáng/tối.
+- **Chia sẻ vào tdlove** (UX-02): trên Android/máy tính, sau khi cài app ra màn hình chính, tdlove có trong bảng Chia sẻ. Link TikTok → gửi clip; ảnh/video → lưu thành Khoảnh khắc hoặc gửi qua Chat; link Google Maps → thêm vào Quán muốn thử; chữ khác → Chat. iPhone chưa hỗ trợ tính năng này cho web app (vẫn dùng Phím tắt như cũ).
+- **Cài đặt thông báo** (UX-10): Cài đặt > "Nhận thông báo đẩy về" bật/tắt từng nhóm (Tin nhắn, Khoảnh khắc, Gắn kết, Trò chơi, Giải trí, Photobooth, Nhắc kỷ niệm) và đặt giờ yên tĩnh. Cuộc gọi luôn được báo. Bài mới và bình luận ở Góc Photobooth giờ cũng có thông báo đẩy.
+
+Cài đặt cho giai đoạn 2: chạy lại `supabase/phase27.sql` (đã thêm bảng `notif_prefs`, hàm `notif_allowed`), rồi deploy lại hai hàm `supabase functions deploy push` và `supabase functions deploy anniversary`. Chưa deploy thì thông báo vẫn gửi như cũ, chỉ chưa tôn trọng cài đặt mới.
+
+### Giai đoạn 3: Gắn kết hằng ngày
+
+- **Chạm "Nhớ em"** (NEW-01): ở Trang chủ, **nhấn giữ** trái tim to 0,6 giây (chạm nhẹ vẫn mở khu cấp độ). Máy người kia rung theo nhịp tim, tim bay lên từ dưới màn hình và có nút "Chạm lại". App đóng thì nhận thông báo đẩy, tối đa 1 thông báo mỗi 5 phút (các lần chạm sau được gộp, ví dụ "đã chạm vào tim bạn 4 lần"). Trang chủ hiện số lần chạm hôm nay của mỗi người.
+- **Câu hỏi mỗi ngày** (NEW-02, `/daily`): mỗi ngày (theo giờ Việt Nam) Space nhận một câu từ ngân hàng 90 câu (vui, kỷ niệm, tương lai, sâu sắc; sửa/thêm ở cuối `phase29.sql`). **Câu trả lời của người kia bị khóa ở máy chủ cho tới khi mình trả lời** (bảng `daily_answers` không có policy đọc, chỉ hàm trả về). Chuỗi ngày tính khi cả hai cùng trả lời, được "đóng băng" 1 ngày trống mỗi tuần. Có "Sổ câu hỏi" xem lại các ngày trước. Mỗi ngày cả hai cùng trả lời +5 điểm chung.
+- **Tâm trạng hôm nay** (NEW-03): thẻ ở Trang chủ, 8 cảm xúc + 1 dòng ghi chú, có công tắc "🔒 Chỉ mình tôi" (chặn ở cơ sở dữ liệu). Cảm xúc hiện thành huy hiệu nhỏ trên ảnh đại diện. Người kia chọn Mệt/Căng thẳng/Buồn/Giận thì máy mình nhận thông báo và Shiba gợi ý hỏi thăm. Trang `/mood` có lịch tháng đặt cảm xúc hai người cạnh nhau.
+- **Cùng nhau làm** (NEW-05, `/bucket`): danh sách việc muốn làm cùng nhau, chia nhóm, 40 gợi ý bấm thêm nhanh. Mỗi người thả tim việc mình muốn; việc cả hai cùng thích (💞) lên đầu. "Lên kế hoạch" tạo Kế hoạch mới; đánh dấu xong thì +20 điểm chung và có nút "Lưu khoảnh khắc" (khoảnh khắc được gắn lại vào việc đó).
+- **Làm quen lần đầu** (UX-09): ai chưa có ngày bắt đầu yêu hoặc chưa chọn nhân vật sẽ thấy 3 bước (ngày yêu, nhân vật, thông báo + hướng dẫn thêm ra màn hình chính trên iPhone). Có nút Bỏ qua, xong một lần là thôi.
+- **Shiba hiểu chuyện hơn** (UX-12): nhắc câu hỏi hôm nay (và khi người kia đã trả lời), chuỗi ngày sắp đứt, người kia đang buồn/mệt; thỉnh thoảng giới thiệu tính năng mới.
+
+Cài đặt cho giai đoạn 3 (theo thứ tự): chạy `supabase/phase28.sql` rồi `supabase/phase29.sql` (phase29 thay `home_summary`, `level_rules`, `level_stats` bằng bản mới; mọi quy tắc điểm cũ giữ nguyên), rồi deploy lại hàm `supabase functions deploy push` (thêm thông báo chạm, câu hỏi, tâm trạng, Cùng nhau làm; thuộc nhóm "Gắn kết" trong cài đặt thông báo).
+
+### Giai đoạn 4: Mở rộng
+
+- **Tổng kết tháng/năm** (NEW-04, `/wrapped`): chuỗi thẻ kiểu stories (chạm phải/trái hoặc phím mũi tên): tin nhắn, giờ hay nhắn, khoảnh khắc, nơi đã đến, món vòng quay chọn nhiều nhất, tỉ số trò chơi, cú chạm, tâm trạng. Thẻ cuối lưu ảnh 1080×1920 (điện thoại thì mở bảng Chia sẻ). Đầu tháng (ngày 1–7) tự mở tổng kết tháng trước.
+- **Huy hiệu** (NEW-06, `/badges`): 15 huy hiệu (100/365/1000 ngày, số khoảnh khắc, số nơi, thắng caro, chuỗi câu hỏi, việc cùng làm, cú chạm, thư, bài hát…), tính lại từ dữ liệu thật mỗi lần mở (`achievements()`), không có bảng riêng nên không thể ghi sai. Tên và biểu tượng ở `lib/badges.ts`.
+- **Thư "Mở khi…"** (NEW-07, `/letters`): viết sẵn cho người ấy (mở khi buồn, khi nhớ, khi giận nhau, khi mất ngủ…). Người nhận thấy phong bì có dấu niêm, mở lúc nào cũng được; mở lần đầu thì người viết nhận thông báo. Khác Hộp thời gian ở chỗ không hẹn ngày.
+- **Thư tay** (NEW-08): nút ✍️ trong Chat mở tờ giấy có dòng kẻ để viết/vẽ bằng ngón tay (4 màu mực, 3 cỡ nét, hoàn tác). Gửi đi thành tin nhắn ảnh đặc biệt, hiện là phong bì "chạm để mở".
+- **Lịch chung** (NEW-09, `/calendar`): một lịch tháng gộp Kế hoạch, Ngày đặc biệt, kỷ niệm tháng/năm, mốc ngày, ngày mở Hộp thời gian, hạn việc Cùng nhau làm. Nút "Thêm vào lịch điện thoại" xuất tệp `.ics` 12 tháng tới (ngày lặp hằng năm dùng RRULE, có nhắc trước).
+- **Trạng thái "Đang…"** (NEW-10): ở đầu Chat chọn Đang ngủ / làm việc / học / đi đường / ăn / tập / Rảnh nè; tự hết hạn (ngủ 8 giờ, làm 4 giờ…). Trạng thái người ấy hiện ở đầu Chat và dưới tên ở Trang chủ.
+- **Nhạc của hai đứa** (NEW-11, `/songs`): lưu link YouTube/Spotify, nghe bằng trình phát nhúng chính thức (không tải tệp nhạc), ghim "Bài hôm nay".
+- **Tìm kiếm chung** (UX-08, `/search`, nút 🔎 ở Trang chủ): tìm trong Khoảnh khắc, Nhật ký, tin nhắn, Kế hoạch, Quán muốn thử, Cùng nhau làm. Gõ không dấu vẫn ra ("ho tay" → "Hồ Tây"). Chạy bằng quyền người gọi nên nhật ký riêng tư của người kia không bao giờ hiện.
+- **Màn hình rộng** (UI-08): từ 900 px (máy tính, iPad ngang) thanh điều hướng thành cột bên trái, bảng chọn và hộp xác nhận nằm giữa màn hình (`app/wide.css`).
+- **Trang trí theo dịp** (UI-09): Tết (3 ngày, có sẵn ngày Tết âm lịch đến 2032), Valentine, 8/3, 20/10, Giáng sinh, năm mới, ngày kỷ niệm năm: một lượt hạt rơi 10 giây (một lần mỗi ngày) và dòng chúc ở Trang chủ. Tắt ở Cài đặt > Giao diện.
+- **Khả năng tiếp cận** (UI-10): đã chạy axe-core (chuẩn WCAG 2 A/AA) trên 16 màn hình ở cả chế độ sáng và tối, sửa hết lỗi tìm thấy: tương phản chữ link (token `--link`), vai trò ARIA của lịch, ô tin nhắn không còn lồng nút trong nút (thêm nút ⋯ cho bàn phím/trình đọc màn hình).
+- **Lối tắt trên icon app** (UX-03): nhấn giữ icon tdlove (Android, máy tính) có Nhắn tin, Lưu khoảnh khắc, Câu hỏi hôm nay, Chạm "Nhớ em".
+- **Gửi khi mất mạng** (UX-05): tin nhắn chữ gửi lúc mất mạng hiện "⏳ Đang chờ mạng" và tự gửi theo đúng thứ tự khi có mạng lại (lưu trong máy, đóng app vẫn còn).
+- **Vuốt để trả lời** (UX-07): trên điện thoại, vuốt một tin sang phải để trả lời; rung nhẹ khi chọn.
+- **Cuộc gọi khi app đóng** (UX-11): đã có từ `phase21.sql` (thông báo đẩy cuộc gọi + `ringing_call()`); v2 thêm: cuộc gọi luôn được báo kể cả trong giờ yên tĩnh.
+
+Cài đặt cho giai đoạn 4: chạy `supabase/phase30.sql` (sau `phase29.sql`), rồi `supabase functions deploy push` (thêm thông báo thư, mở thư, bài hát).
+
+Chưa làm trong v2 (để lần sau): tách `app/(app)/map/page.tsx` (844 dòng) thành các tệp nhỏ hơn 400 dòng (NFR-08), kéo xuống để làm mới, gắn bài hát vào Khoảnh khắc từ giao diện (cột `songs.moment_id` đã có), huy hiệu mở khóa đồ trong Cửa hàng, chạy Lighthouse trên bản deploy thật.
+
+### Kiểm thử SQL của v2
+
+Tạo một database rỗng trên Postgres thường rồi chạy từ thư mục gốc dự án:
+
+```
+psql -v ON_ERROR_STOP=1 -f supabase/tests/phase25_stub.sql -f supabase/tests/v2_stub.sql -f supabase/phase27.sql -f supabase/tests/phase27_test.sql
+```
+
+Mỗi phần qua sẽ in `NOTICE: … ok`, cuối cùng in `ALL phase27 tests passed`.
+
+Giai đoạn 3 (cần thêm `phase15.sql` cho phần điểm cấp độ):
+
+```
+psql -v ON_ERROR_STOP=1 -f supabase/tests/phase25_stub.sql -f supabase/tests/v2_stub.sql -f supabase/phase15.sql -f supabase/phase27.sql -f supabase/phase28.sql -f supabase/phase29.sql -f supabase/tests/phase29_test.sql
+```
+
+Kiểm tra: giới hạn thông báo chạm, tâm trạng riêng tư, câu trả lời bị khóa tới khi mình trả lời, Space khác không thấy gì, chuỗi ngày có đóng băng, quyền cột của danh sách Cùng nhau làm, điểm cấp độ, `home_summary` bản mới. Cuối cùng in `ALL phase28-29 tests passed`.
+
+Giai đoạn 4: chạy như giai đoạn 3 rồi thêm `-f supabase/phase30.sql -f supabase/tests/phase30_test.sql` ở cuối. Kiểm tra thư "Mở khi…" (chỉ người nhận mở được, không sửa được thư người khác), chặn link nhạc lạ, trạng thái tự hết hạn và không sửa thẳng được, tìm kiếm không dấu và không lộ nhật ký riêng tư, tổng kết và huy hiệu. Cuối cùng in `ALL phase30 tests passed`.

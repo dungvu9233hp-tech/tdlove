@@ -5,18 +5,21 @@ import { MAX_FILES, MAX_IMG, MAX_VIDEO, MAX_VIDEO_SEC, MB, TAGS, TAG_EMOJI, loca
 import PlacePicker from '@/components/PlacePicker'
 import { todayStr } from '@/lib/profile'
 import { notifyPartner } from '@/lib/push'
+import { toast } from '@/lib/toast'
 
 type Item = { id: string; file: File; kind: 'image' | 'video'; url: string; status: 'ready' | 'up' | 'done' | 'err'; p: number; err?: string; meta: any }
 const uid = () => crypto.randomUUID()
 
 // Tạo mới hoặc sửa một Moment (MOM-01, MOM-02, MOM-03, MOM-05, MOM-06, MOM-11)
-export default function MomentForm({ space, moment, plans, albums, onClose, onDone, onAlbumCreated }: {
+export default function MomentForm({ space, moment, plans, albums, onClose, onDone, onAlbumCreated, initialFiles, prefillTitle, onCreated }: {
   space: any; moment?: any; plans: any[]; albums: any[]; onClose: () => void; onDone: () => void; onAlbumCreated: (a: any) => void
+  initialFiles?: File[]   // UX-02: ảnh/video nhận từ bảng Chia sẻ của điện thoại
+  prefillTitle?: string; onCreated?: (id: string) => void   // NEW-05: tạo từ một việc "Cùng nhau làm" đã xong
 }) {
   const edit = !!moment
   const today = todayStr()
   const [f, setF] = useState({
-    title: moment?.title ?? '', desc: moment?.description ?? '', date: moment?.taken_on ?? localDay(new Date().toISOString()),
+    title: moment?.title ?? prefillTitle ?? '', desc: moment?.description ?? '', date: moment?.taken_on ?? localDay(new Date().toISOString()),
     place: moment?.place ?? '', lat: moment?.lat ?? null as number | null, lng: moment?.lng ?? null as number | null,
     tags: (moment?.tags ?? []) as string[], plan: (moment?.plan_id ?? '') as string,
   })
@@ -36,6 +39,7 @@ export default function MomentForm({ space, moment, plans, albums, onClose, onDo
 
   useEffect(() => { sign(old.map((m: any) => m.thumb_path ?? (m.kind === 'image' ? m.path : null))).then(setOldUrl) }, [old])
   useEffect(() => () => { itemsRef.current.forEach(i => URL.revokeObjectURL(i.url)) }, [])
+  useEffect(() => { if (initialFiles?.length) onFiles(initialFiles) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {   // đang tải lên thì cảnh báo khi người dùng định rời trang
     if (!busy) return
     const h = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = '' }
@@ -44,7 +48,7 @@ export default function MomentForm({ space, moment, plans, albums, onClose, onDo
 
   const patch = (id: string, p: Partial<Item>) => setItems(a => a.map(x => x.id === id ? { ...x, ...p } : x))
 
-  async function onFiles(list: FileList | null) {
+  async function onFiles(list: FileList | File[] | null) {
     const files = Array.from(list ?? []); if (!files.length) return
     setCheck(true); const msg: string[] = [], add: Item[] = []
     let room = MAX_FILES - total
@@ -114,17 +118,17 @@ export default function MomentForm({ space, moment, plans, albums, onClose, onDo
 
   async function save() {
     if (busy) return
-    if (!f.title.trim()) return alert('Hãy đặt tiêu đề cho khoảnh khắc nhé')
+    if (!f.title.trim()) return toast('Hãy đặt tiêu đề cho khoảnh khắc nhé')
     setBusy(true)
     try {
       const body = { title: f.title.trim(), description: f.desc.trim() || null, taken_on: f.date || today, place: f.place.trim() || null, lat: f.lat, lng: f.lng, tags: f.tags, plan_id: f.plan || null }
       if (savedId.current) {
         const { error } = await sb.from('moments').update(body).eq('id', savedId.current)
-        if (error) return alert('Không lưu được khoảnh khắc: ' + error.message)
+        if (error) return toast('Không lưu được khoảnh khắc: ' + error.message)
       } else {
         const { data, error } = await sb.from('moments').insert({ ...body, space_id: space.id }).select('id').single()
-        if (error || !data) return alert('Không lưu được khoảnh khắc: ' + (error?.message ?? ''))
-        savedId.current = data.id
+        if (error || !data) return toast('Không lưu được khoảnh khắc: ' + (error?.message ?? ''))
+        savedId.current = data.id; onCreated?.(data.id)
       }
       const id = savedId.current!
       // album
@@ -156,7 +160,7 @@ export default function MomentForm({ space, moment, plans, albums, onClose, onDo
   const addAlbum = async () => {
     const n = alb.trim(); if (!n) return
     const { data, error } = await sb.from('albums').insert({ name: n, space_id: space.id }).select('*').single()
-    if (error || !data) return alert('Không tạo được album: ' + (error?.message ?? ''))
+    if (error || !data) return toast('Không tạo được album: ' + (error?.message ?? ''))
     onAlbumCreated(data); setAlbumIds(a => [...a, data.id]); setAlb('')
   }
   const allTags = useMemo(() => Array.from(new Set([...TAGS, ...f.tags])), [f.tags])
