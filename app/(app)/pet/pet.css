@@ -1,0 +1,37 @@
+/* Thú cưng chung */
+.pet-b{gap:12px}
+.pet-stage{display:flex;flex-direction:column;align-items:stretch;gap:8px;background:linear-gradient(180deg,#FFF4E3 0%,#FFE8F0 100%)}
+[data-theme=dark] .pet-stage{background:linear-gradient(180deg,#3A2A1E 0%,#3A1E2B 100%)}
+.pet-cv{position:relative;height:220px;display:grid;place-items:center}
+.pet-cv canvas{width:220px;height:220px;opacity:0;transition:opacity .5s;cursor:pointer;touch-action:manipulation}
+.pet-cv canvas.on{opacity:1}
+.pet-emoji{position:absolute;font-size:110px}
+.pet-fx{position:absolute;bottom:40%;font-style:normal;font-size:34px;animation:pet-up 1.4s ease-out forwards;pointer-events:none}
+@keyframes pet-up{from{transform:translateY(0) scale(.6);opacity:0}20%{opacity:1;transform:translateY(-20px) scale(1.1)}to{transform:translateY(-120px) scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pet-fx{animation-duration:.01s}}
+.pet-name{display:flex;align-items:center;justify-content:center;gap:8px}
+.pet-name b{font:700 24px var(--f1)}
+.pet-name form{gap:6px}
+.pet-name input{max-width:180px}
+.pet-lv{padding:2px 10px;border-radius:999px;background:var(--fill);color:var(--on-rose);font:700 13px var(--f2)}
+.pet-mood{text-align:center;font-size:15px}
+.pet-bar{display:grid;grid-template-columns:24px 40px 1fr 32px;align-items:center;gap:6px;font-size:15px}
+.pet-track{display:block;height:12px;border-radius:99px;background:rgba(0,0,0,.08);overflow:hidden}
+[data-theme=dark] .pet-track{background:rgba(255,255,255,.12)}
+.pet-track i{display:block;height:100%;border-radius:99px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.pet-xp{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.pet-xp .pet-track{height:8px}
+.pet-xp .pet-track i{background:linear-gradient(90deg,#B49CF0,#F07AA6)}
+.pet-n{text-align:right;font:700 14px var(--f2);font-variant-numeric:tabular-nums}
+.pet-acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pet-act{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px;border-radius:20px;border:2px solid var(--stitch);background:var(--surface);color:var(--ink);cursor:pointer;font-family:var(--f2);box-shadow:var(--sh1);transition:transform .12s}
+.pet-act span{font-size:30px;line-height:1.1}
+.pet-act b{font-size:15px}
+.pet-act small{font-size:12px;color:var(--ink2);text-align:center;line-height:1.25}
+.pet-act:active:not(:disabled){transform:scale(.94)}
+.pet-act:disabled{opacity:.55;cursor:default}
+.pet-hint a{color:var(--link);font-weight:700}
+.pet-tip{text-align:center}
+.pet-log{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;padding:6px 0;font-size:15px;border-top:1px dashed var(--stitch)}
+.pet-co{color:var(--link);font-weight:700}
+@media (max-width:360px){.pet-act small{display:none}}

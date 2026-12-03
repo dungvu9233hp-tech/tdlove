@@ -34,14 +34,26 @@ export async function saveMood(uid: string, spaceId: string, mood: MoodKey, note
   return true
 }
 
-// ---- NEW-01: chạm "Nhớ em" ----
+// ---- NEW-01: chạm "Nhớ em" + các kiểu chạm khác (phase32.sql) ----
+// e: biểu tượng bay lên máy người kia; v: nhịp rung; say: câu trong thông báo
+export const TOUCHES = {
+  nho: { e: '💗', l: 'Nhớ', say: 'Vừa chạm vào tim bạn 💗', toast: 'vừa chạm vào tim bạn 💗', v: [90, 120, 90, 420, 90, 120, 90] },
+  om: { e: '🤗', l: 'Ôm', say: 'Đã ôm bạn thật chặt 🤗', toast: 'vừa ôm bạn thật chặt 🤗', v: [600] },
+  hon: { e: '😘', l: 'Hôn', say: 'Đã gửi bạn một nụ hôn 😘', toast: 'vừa hôn bạn một cái 😘', v: [60, 80, 60] },
+  veo: { e: '🤏', l: 'Véo má', say: 'Đã véo má bạn 🤏', toast: 'vừa véo má bạn 🤏', v: [40, 40, 40, 40, 160] },
+  cu: { e: '🤭', l: 'Cù lét', say: 'Đang cù lét bạn nè 🤭', toast: 'đang cù lét bạn nè 🤭', v: [30, 30, 30, 30, 30, 30, 30, 30, 30] },
+} as const
+export type TouchKind = keyof typeof TOUCHES
+
 let lastTap = 0
-export async function sendNudge(uid: string): Promise<{ me: number; partner: number } | null> {
+export async function sendNudge(uid: string, kind: TouchKind = 'nho'): Promise<{ me: number; partner: number } | null> {
   if (Date.now() - lastTap < 800) return null   // nhấn liên tục quá nhanh
   lastTap = Date.now()
-  const { data, error } = await sb.rpc('send_nudge')
-  if (error) { toast.err(error.message.includes('send_nudge') ? 'Chưa bật được tính năng chạm (chưa chạy phase28.sql)' : error.message); return null }
-  if (data?.push) notifyPartner('nudge', data.pending > 1 ? String(data.pending) : '')
+  let { data, error } = await sb.rpc('send_nudge', { p_kind: kind })
+  // chưa chạy phase32.sql: chỉ có kiểu "nhớ"
+  if (error && /send_nudge/.test(error.message) && kind === 'nho') ({ data, error } = await sb.rpc('send_nudge'))
+  if (error) { toast.err(/send_nudge/.test(error.message) ? (kind === 'nho' ? 'Chưa bật được tính năng chạm (chưa chạy phase28.sql)' : 'Kiểu chạm này cần chạy phase32.sql') : error.message); return null }
+  if (data?.push) notifyPartner('nudge', kind !== 'nho' ? TOUCHES[kind].say : data.pending > 1 ? String(data.pending) : '')
   try { navigator.vibrate?.([30, 40, 60]) } catch { }
   reloadHome(uid, true)
   return { me: data.me, partner: data.partner }

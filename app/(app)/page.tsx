@@ -11,7 +11,9 @@ import { StoryTray, useStories } from '@/components/feed/Stories'
 import '@/components/feed/feed.css'
 import { liveStatus } from '@/components/Status'
 import { occasionOf, seasonOn } from '@/components/Season'
-import { BAD_MOODS, moodOf, sendNudge } from '@/lib/love'
+import { BAD_MOODS, moodOf, sendNudge, TOUCHES, type TouchKind } from '@/lib/love'
+import PinBoard from '@/components/PinBoard'
+import { petMood } from '@/lib/pet'
 import { useApp } from '@/lib/ctx'
 import Head, { Heart } from '@/components/Head'
 import Avatar from '@/components/Avatar'
@@ -51,6 +53,9 @@ export default function Home() {
     cap.ready > 0 && { href: '/capsule', icon: '💌', t: `${cap.ready} hộp thời gian mở được`, s: 'Tới ngày mở rồi, vào xem nhé!' },
     gm > 0 && { href: '/games', icon: '🎲', t: `${gm} ván đang chờ bạn`, s: `${pn} đã đi nước rồi đó` },
     fun > 0 && { href: '/fun', icon: '🎬', t: `${fun} clip mới`, s: `${pn} gửi cho bạn` },
+    (h?.real_todo ?? 0) > 0 && { href: '/real', icon: '⏰', t: h?.real?.open ? 'Đến giờ 2 phút thật!' : 'Chưa đăng 2 phút thật hôm nay', s: h?.real?.partner ? `${pn} đăng rồi, đăng của bạn để xem nhé` : 'Chụp ngay bạn đang làm gì' },
+    (h?.match_new ?? 0) > 0 && { href: '/swipe?matches=1', icon: '💞', t: `${h!.match_new} ý tưởng hai đứa cùng thích`, s: 'Quẹt trúng nhau rồi, lên kế hoạch thôi!' },
+    h?.pet && petMood(h.pet.full, h.pet.joy).hungry && { href: '/pet', icon: '🐕', t: `${h.pet.name} ${petMood(h.pet.full, h.pet.joy).t.toLowerCase()}`, s: 'Vào cho ăn hoặc chơi cùng một chút nhé' },
     (h?.feed_new ?? 0) > 0 && { href: '/feed', icon: '📰', t: `${h!.feed_new} bài mới trên Bảng tin`, s: `${pn} vừa đăng, vào thả cảm xúc nào` },
   ].filter(Boolean) as { href: string; icon: string; t: string; s: string }[]
   // Mốc/kỷ niệm gần nhất (kể cả hôm nay): mốc ngày, kỷ niệm tháng/năm và ngày đặc biệt tự đặt
@@ -82,6 +87,7 @@ export default function Home() {
       </Link>
       <Mascot uid={me.id} name={me.display_name || 'bạn'} partnerName={partner?.display_name} days={day}
         partnerMood={theirMood && moodOf(theirMood.mood) ? { say: moodOf(theirMood.mood)!.say, bad: BAD_MOODS.includes(theirMood.mood) } : null}
+        pet={h?.pet ?? null} realTodo={(h?.real_todo ?? 0) > 0 ? { open: !!h?.real?.open, partner: !!h?.real?.partner } : null} matchNew={h?.match_new ?? 0}
         dailyTodo={!!daily?.todo} dailyPartnerDone={!!daily?.partner_done} streak={daily?.streak ?? 0}
         unread={unread} capsuleReady={cap.ready} clips={fun} games={gm} next={next} plan={plan ? { id: plan.id, name: plan.name } : null}
         memo={memo[0] ? { href: memo[0].kind === 'diary' ? `/diary?month=${memo[0].day.slice(0, 7)}` : `/moments?open=${memo[0].id}`, title: memo[0].title, year: memo[0].day.slice(0, 4) } : null} />
@@ -92,6 +98,9 @@ export default function Home() {
           <span className="av-wrap"><Avatar p={partner} size={52} />{moodOf(theirMood?.mood) && <span className="av-mood" aria-label={`${pn}: ${moodOf(theirMood?.mood)!.l}`}>{moodOf(theirMood?.mood)!.e}</span>}</span></div>
         <div className="couple-names">{me.display_name}<i>{'&'}</i>{partner.display_name}</div>{liveStatus(partner) && <div className="s">{liveStatus(partner)!.e} {partner.display_name} {liveStatus(partner)!.l.toLowerCase()}</div>}</div>}
       {partner && h?.nudge_me !== undefined && <div className="s nudge-count">{(h.nudge_me ?? 0) + (h.nudge_partner ?? 0) > 0 ? `Hôm nay: bạn chạm ${h.nudge_me} · ${pn} chạm ${h.nudge_partner} 💗` : 'Nhấn giữ trái tim để chạm vào tim người ấy 💗'}</div>}
+      {partner && h?.pin !== undefined && <div className="touch-row" role="group" aria-label={`Gửi một cú chạm cho ${pn}`}>
+        {(['om', 'hon', 'veo', 'cu'] as TouchKind[]).map(k => <button key={k} className="touch-b" onClick={async () => { if (await sendNudge(me.id, k)) toast.ok(`Đã ${TOUCHES[k].l.toLowerCase()} ${pn} ${TOUCHES[k].e}`) }} aria-label={`${TOUCHES[k].l} ${pn}`}><span aria-hidden="true">{TOUCHES[k].e}</span>{TOUCHES[k].l}</button>)}
+      </div>}
       {!partner && <div className="k pe"><b>Mời người ấy vào Space</b>{expired ? <div className="s">Mã mời đã hết hạn.</div> : <><div className="s">Mã mời: <span style={{ fontSize: 22, userSelect: 'all' }}>{space.invite_code}</span></div><div className="s">Dùng một lần, hết hạn sau 24 giờ</div></>}<button className="pill" style={{ marginTop: 8 }} onClick={renew}>Tạo mã mới</button></div>}
       {!space.start_date && <label className="k li"><b>Hai đứa bắt đầu yêu từ ngày nào?</b><input type="date" min="1950-01-01" max={todayStr()} onChange={e => e.target.value && setDate(e.target.value)} /></label>}
       {seasonOn() && occasionOf(new Date(), space.start_date) && <div className="k pk season-tag"><b>{occasionOf(new Date(), space.start_date)!.t}</b></div>}
@@ -102,6 +111,7 @@ export default function Home() {
         <b className="wait-h">Đang chờ bạn</b>
         {waiting.map(w => <Link key={w.href} href={w.href} className="rowl"><span className="wait-ic" aria-hidden="true">{w.icon}</span><div><b>{w.t}</b><div className="s">{w.s}</div></div><i className="pulse" aria-hidden="true" /></Link>)}
       </div>}
+      {partner && h && <PinBoard pin={h.pin} />}
       {partner && <MoodCard moods={h?.moods} />}
       {next && <Link href="/special" className="k pk hero-k"><div><b>{next.n === 0 ? `Hôm nay: ${next.t} 🎉` : `Sắp tới: ${next.t}`}</b><div className="s">{next.n === 0 ? 'Chúc mừng hai đứa!' : `Còn ${next.n} ngày nữa`}</div></div>{next.n > 0 && <div className="big" aria-hidden="true"><span className="num">{next.n}</span><span>ngày</span></div>}</Link>}
       {plan && <Link href={`/plan/${plan.id}`} className="k pe hero-k"><div><b>Sắp đi: {plan.name}</b><div className="s">{plan.start_date ? new Date(plan.start_date).toLocaleDateString('vi-VN') : 'Chưa chọn ngày'}</div></div></Link>}

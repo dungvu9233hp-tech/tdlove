@@ -11,6 +11,10 @@ export type TalkCtx = {
   // v2 giai đoạn 3 (không bắt buộc)
   partnerMood?: { say: string; bad: boolean } | null
   dailyTodo?: boolean; dailyPartnerDone?: boolean; streak?: number
+  // phase32.sql
+  pet?: { name: string; full: number; joy: number } | null
+  realTodo?: { open: boolean; partner: boolean } | null
+  matchNew?: number
 }
 
 // Việc đang chờ: ưu tiên cao, nói trước
@@ -28,6 +32,10 @@ export function urgent(c: TalkCtx): Say[] {
   if (c.dailyTodo) o.push(c.dailyPartnerDone
     ? { id: 'daily-p', w: 5, text: `${c.partner} trả lời câu hỏi hôm nay rồi đó! Trả lời luôn để xem người ta viết gì nè.`, href: '/daily', hrefLabel: 'Trả lời' }
     : { id: 'daily', w: 3, text: c.streak ? `Hai bạn đang có chuỗi ${c.streak} ngày trả lời câu hỏi đó, đừng để đứt nha!` : 'Hôm nay có một câu hỏi mới cho hai bạn, trả lời thử không?', href: '/daily', hrefLabel: 'Xem câu hỏi' })
+  if (c.realTodo) o.push({ id: 'real', w: c.realTodo.open ? 7 : 4, text: c.realTodo.open ? 'Gâu! Đến giờ 2 phút thật rồi, chụp ngay đang làm gì đi!' : c.realTodo.partner ? `${c.partner} đăng 2 phút thật rồi đó, đăng của ${c.name} để xem người ta đang làm gì nè!` : 'Hôm nay chưa đăng 2 phút thật đó, trễ chút cũng được mà!', href: '/real', hrefLabel: 'Chụp' })
+  if (c.matchNew) o.push({ id: 'match', w: 5, text: `Hai bạn quẹt trúng ${c.matchNew} ý tưởng giống nhau kìa! Lên kế hoạch thôi, gâu!`, href: '/swipe?matches=1', hrefLabel: 'Xem match' })
+  if (c.pet && c.pet.full < 45) o.push({ id: 'pet-hungry', w: c.pet.full < 20 ? 6 : 4, text: c.pet.name === 'Shiba' ? `Bụng Shiba kêu ọc ọc rồi… cho Shiba ăn với ${c.name} ơi 🥺` : `${c.pet.name} ở nhà đói bụng rồi kìa, vào cho ăn đi ${c.name}!`, href: '/pet', hrefLabel: 'Cho ăn' })
+  else if (c.pet && c.pet.joy < 30) o.push({ id: 'pet-bored', w: 3, text: `${c.pet.name} buồn thiu, muốn được chơi ném bóng ghê…`, href: '/pet', hrefLabel: 'Chơi cùng' })
   if (c.memo) o.push({ id: 'memo', w: 3, text: `Ngày này năm ${c.memo.year} hai bạn có "${c.memo.title}". Xem lại không?`, href: c.memo.href, hrefLabel: 'Xem lại' })
   return o
 }

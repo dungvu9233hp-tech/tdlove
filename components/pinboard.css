@@ -1,0 +1,27 @@
+/* Bảng ghim */
+.pin-k{display:flex;flex-direction:column;gap:10px}
+.pin-empty{padding:18px 14px;border-radius:18px;border:2px dashed var(--stitch);background:transparent;color:var(--ink2);font:600 15px/1.45 var(--f2);cursor:pointer}
+.pin-wrap{display:flex;flex-direction:column;align-items:center;gap:8px}
+.pin-card{position:relative;width:min(210px,64%);aspect-ratio:1;border-radius:6px;box-shadow:0 8px 18px rgba(74,29,53,.18),0 1px 0 rgba(0,0,0,.05);transform:rotate(-2deg);display:grid;place-items:center;overflow:visible;background:#FFFDF7;user-select:none}
+.pin-card.note{padding:22px 16px 14px;color:#4A1D35}
+.pin-card.note p{margin:0;font:700 17px/1.4 var(--f1);text-align:center;white-space:pre-wrap;word-break:break-word}
+.pin-card img{width:100%;height:100%;object-fit:contain;border-radius:6px}
+.pin-load{width:40%;aspect-ratio:1;border-radius:50%;background:rgba(0,0,0,.05)}
+.pin-tack{position:absolute;top:-9px;left:50%;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FF9DBF,#C93C77 70%);box-shadow:0 3px 4px rgba(0,0,0,.25);z-index:1}
+.pin-pop{position:absolute;font-style:normal;font-size:72px;color:#EE6A9C;animation:pin-pop .7s ease-out forwards;pointer-events:none}
+@keyframes pin-pop{from{transform:scale(.3);opacity:0}40%{transform:scale(1.15);opacity:1}to{transform:scale(1);opacity:0}}
+.pin-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;flex-wrap:wrap}
+.pin-comp{display:flex;flex-direction:column;gap:12px}
+.pin-cv{width:100%;max-width:420px;aspect-ratio:1;align-self:center;border-radius:14px;border:2px solid var(--stitch);touch-action:none;cursor:crosshair;background:#FFFDF7}
+.pin-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pin-tools .pill{margin-left:auto}
+.pin-tools .s{margin-left:auto}
+.pin-dot{width:32px;height:32px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 2px var(--stitch);cursor:pointer;padding:0}
+.pin-dot.on{box-shadow:0 0 0 3px var(--ink)}
+.pin-note-in{width:100%;border-radius:10px;border:none;padding:16px;font:700 19px/1.4 var(--f1);color:#4A1D35;resize:none;box-shadow:inset 0 0 0 2px rgba(0,0,0,.06)}
+@media (prefers-reduced-motion:reduce){.pin-card{transform:none}.pin-pop{animation-duration:.01s}}
+/* chạm kiểu khác */
+.touch-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:420px;width:100%;margin:0 auto}
+.touch-b{display:flex;align-items:center;justify-content:center;gap:3px;padding:6px 4px;white-space:nowrap;border-radius:999px;border:2px solid var(--stitch);background:var(--surface);color:var(--ink);font:700 13px var(--f2);cursor:pointer;transition:transform .12s}
+.touch-b span{font-size:18px;line-height:1}
+.touch-b:active{transform:scale(.9)}
