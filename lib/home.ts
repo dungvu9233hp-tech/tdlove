@@ -19,6 +19,7 @@ export type HomeData = {
   daily?: { todo: boolean; partner_done: boolean; streak: number }
   daily_todo?: number; nudge_me?: number; nudge_partner?: number; bucket_left?: number
   moods?: { user_id: string; mood: string; note: string | null; is_private: boolean }[]
+  feed_new?: number; story_new?: number   // phase31.sql
 }
 
 const KEY = (uid: string) => `tdlove:home:${uid}`

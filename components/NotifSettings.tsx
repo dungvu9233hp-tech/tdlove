@@ -8,6 +8,7 @@ import { toast } from '@/lib/toast'
 const GROUPS: [string, string, string][] = [
   ['chat', 'Tin nhắn', 'Tin nhắn mới trong Chat'],
   ['moments', 'Khoảnh khắc', 'Khoảnh khắc mới, bình luận, trả lời'],
+  ['feed', 'Bảng tin', 'Bài mới, reel, tin 24 giờ, bình luận, cảm xúc'],
   ['love', 'Gắn kết', 'Chạm "Nhớ em", câu hỏi mỗi ngày, tâm trạng'],
   ['games', 'Trò chơi', 'Lời rủ chơi, đến lượt bạn'],
   ['fun', 'Giải trí', 'Cảm xúc, bình luận clip, rủ xem cùng'],

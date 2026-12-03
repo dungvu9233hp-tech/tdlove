@@ -484,3 +484,6 @@ input.sw:disabled{opacity:.6}
 .season i{position:absolute;top:-40px;font-style:normal;animation:season-fall linear both}
 @keyframes season-fall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(110vh) rotate(260deg)}}
 .season-tag{text-align:center}
+/* Hàng tin 24 giờ ở Trang chủ */
+.home-stories{display:flex;flex-direction:column;gap:6px}
+.home-stories>.pill{align-self:flex-start}

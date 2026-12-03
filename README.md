@@ -292,6 +292,22 @@ Cài đặt cho giai đoạn 4: chạy `supabase/phase30.sql` (sau `phase29.sql`
 
 Chưa làm trong v2 (để lần sau): tách `app/(app)/map/page.tsx` (844 dòng) thành các tệp nhỏ hơn 400 dòng (NFR-08), kéo xuống để làm mới, gắn bài hát vào Khoảnh khắc từ giao diện (cột `songs.moment_id` đã có), huy hiệu mở khóa đồ trong Cửa hàng, chạy Lighthouse trên bản deploy thật.
 
+### Bảng tin, Story, Reels (kiểu Facebook)
+
+Khu mới ở `/feed` (ô đầu tiên của lưới Trang chủ, tab Thêm, có chấm số bài mới). Chỉ hai người trong Space thấy.
+
+- **Bảng tin**: ô "Bạn đang nghĩ gì?" đăng chữ, tối đa 10 ảnh/video (video ≤ 3 phút), cảm xúc ("đang cảm thấy…"), nơi chốn. Bài chỉ có chữ ngắn (≤ 150 ký tự) chọn được 8 nền màu. Lưới ảnh như Facebook (1 to; 2 chia đôi; 3 = 1 to + 2 nhỏ; 4+ có "+N"), chạm để xem toàn màn hình. Khoảnh khắc mới cũng hiện xen trong Bảng tin. Cuộn tới cuối tự nạp thêm; bài mới của người ấy đến lúc đang xem thì hiện nút "↑ Có bài mới".
+- **Cảm xúc**: chạm "Thích" là 👍; **nhấn giữ** (máy tính: rê chuột) để chọn 7 cảm xúc 👍 ❤️ 🥰 😆 😮 😢 😡; chạm lại để bỏ.
+- **Bình luận** trả lời được một cấp, hiện ngay bên máy kia (realtime). Chủ bài xóa được mọi bình luận dưới bài của mình.
+- Sửa/xóa bài của mình (xóa có Hoàn tác 5 giây). "Gửi" nhắc lại bài trong Chat. Bài của mình hiện "Bình đã xem" khi người ấy đã lướt qua.
+- **Story (tin 24 giờ)**: hàng tin ở đầu Bảng tin và Trang chủ, viền màu khi có tin chưa xem. Tạo tin bằng ảnh/video (≤ 30 giây, thêm chữ lên ảnh) hoặc tin chữ trên nền màu. Trình xem toàn màn hình: thanh tiến độ, chạm phải/trái để qua tin, **giữ để dừng**, vuốt xuống để đóng, thả cảm xúc nhanh, trả lời (gửi vào Chat). Tin của mình hiện người ấy đã xem lúc nào và thả gì. Hết 24 giờ, người ấy không xem được nữa (chặn ở cơ sở dữ liệu, cả tệp ảnh); mình xem lại trong **Kho tin**.
+- **Reels** (`/feed/reels`): video dọc ≤ 90 giây, cuộn từng cái toàn màn hình; video đang hiện tự phát, lướt đi thì dừng; **nhấn đúp để thả tim**; nút bên phải: cảm xúc, bình luận, gửi vào Chat, bật/tắt tiếng. Đăng từ nút 🎬 ở Bảng tin hoặc bật "Đăng dạng Reel" khi bài có đúng một video.
+- **Thông báo**: chuông 🔔 trong app (bài mới, reel, bình luận, trả lời, cảm xúc, tin mới, cảm xúc vào tin) và thông báo đẩy nhóm mới **Bảng tin** trong Cài đặt > Nhận thông báo đẩy.
+
+Cài đặt: chạy `supabase/phase31.sql` (sau `phase30.sql`; thay `home_summary` bằng bản có số bài/tin mới, thêm nhóm `feed` vào cài đặt thông báo), rồi `supabase functions deploy push`. Ảnh/video nằm chung bucket `media` (thư mục `<space>/<user>/feed/`); phase31 chỉ **thêm** một policy đọc, không sửa policy cũ.
+
+Kiểm thử: chạy như giai đoạn 4 rồi thêm `-f supabase/phase31.sql -f supabase/tests/phase31_test.sql`; cuối cùng in `ALL phase31 tests passed`.
+
 ### Kiểm thử SQL của v2
 
 Tạo một database rỗng trên Postgres thường rồi chạy từ thư mục gốc dự án:

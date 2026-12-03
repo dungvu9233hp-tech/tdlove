@@ -1,19 +1,20 @@
 // Edge Function `push`: gửi thông báo đẩy đến máy người kia khi có tin nhắn mới, cuộc gọi đến (CHAT-04, CALL-05)
 // các tương tác ở mục Giải trí: thả cảm xúc, bình luận, rủ xem cùng (phase14), lời rủ/đến lượt ở khu Trò chơi (phase24)
 // và khoảnh khắc mới, bình luận, trả lời bình luận ở mục Khoảnh khắc (phase25), bài và bình luận ở Góc Photobooth (v2).
-// v2: chạm "Nhớ em", câu hỏi mỗi ngày, tâm trạng, Cùng nhau làm (phase28/29). v2 (UX-10): trước khi gửi, hỏi notif_allowed() xem người nhận có tắt nhóm này hoặc đang trong giờ yên tĩnh không (phase27.sql).
+// Bảng tin/Story/Reels (phase31, nhóm 'feed'). v2: chạm "Nhớ em", câu hỏi mỗi ngày, tâm trạng, Cùng nhau làm (phase28/29). v2 (UX-10): trước khi gửi, hỏi notif_allowed() xem người nhận có tắt nhóm này hoặc đang trong giờ yên tĩnh không (phase27.sql).
 // Gọi từ app bằng supabase.functions.invoke('push', { body: { kind, text, clip } }), kind là một trong KINDS bên dưới.
 // `clip` là uuid của clip / ván chơi / khoảnh khắc, dùng để mở đúng chỗ khi bấm vào thông báo.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
-const KINDS = ['message', 'call', 'clip-react', 'clip-comment', 'together', 'game', 'moment', 'moment-comment', 'moment-reply', 'pb-post', 'pb-comment', 'nudge', 'daily', 'mood', 'bucket', 'letter', 'letter-open', 'song']
+const KINDS = ['message', 'call', 'clip-react', 'clip-comment', 'together', 'game', 'moment', 'moment-comment', 'moment-reply', 'pb-post', 'pb-comment', 'nudge', 'daily', 'mood', 'bucket', 'letter', 'letter-open', 'song', 'post', 'reel', 'post-comment', 'post-react', 'story', 'story-react']
 // Nhóm để người nhận bật/tắt trong Cài đặt > Thông báo
 const GROUP: Record<string, string> = {
   message: 'chat', call: 'call', 'clip-react': 'fun', 'clip-comment': 'fun', together: 'fun', game: 'games',
   moment: 'moments', 'moment-comment': 'moments', 'moment-reply': 'moments', 'pb-post': 'photobooth', 'pb-comment': 'photobooth',
   nudge: 'love', daily: 'love', mood: 'love', bucket: 'love', letter: 'love', 'letter-open': 'love', song: 'fun',
+  post: 'feed', reel: 'feed', 'post-comment': 'feed', 'post-react': 'feed', story: 'feed', 'story-react': 'feed',
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const reply = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
@@ -54,6 +55,12 @@ Deno.serve(async req => {
       letter: { body: t ? `Đã viết cho bạn một lá thư "${t}" 💌` : 'Đã viết cho bạn một lá thư 💌', url: '/letters', tag: 'letter' },
       'letter-open': { body: t ? `Đã mở lá thư "${t}" của bạn 💞` : 'Đã mở một lá thư của bạn 💞', url: '/letters', tag: 'letter-open' },
       song: { body: t ? `Thêm bài hát chung: ${t} 🎵` : 'Có bài hát mới cho hai đứa 🎵', url: '/songs', tag: 'song' },
+      post: { body: t ? `Đăng lên Bảng tin: ${t}` : 'Có bài mới trên Bảng tin', url: cid ? `/feed?open=${cid}` : '/feed', tag: cid ? `post-${cid}` : 'post' },
+      reel: { body: t ? `Đăng reel mới: ${t} 🎬` : 'Có reel mới 🎬', url: cid ? `/feed/reels?open=${cid}` : '/feed/reels', tag: cid ? `reel-${cid}` : 'reel' },
+      'post-comment': { body: t ? `Bình luận: ${t}` : 'Có bình luận mới trên Bảng tin', url: cid ? `/feed?open=${cid}` : '/feed', tag: cid ? `pc-${cid}` : 'pc' },
+      'post-react': { body: t ? `Đã bày tỏ ${t} về bài của bạn` : 'Đã bày tỏ cảm xúc về bài của bạn', url: cid ? `/feed?open=${cid}` : '/feed', tag: cid ? `pr-${cid}` : 'pr' },
+      story: { body: t ? `Đã thêm tin: ${t}` : 'Đã thêm tin mới, xem trước khi hết 24 giờ nhé', url: '/feed?story=1', tag: 'story' },
+      'story-react': { body: t ? `Đã bày tỏ ${t} về tin của bạn` : 'Đã bày tỏ cảm xúc về tin của bạn', url: '/feed', tag: 'story-react' },
       'pb-comment': { body: t ? `Bình luận ở Góc Photobooth: ${t}` : 'Có bình luận mới ở Góc Photobooth', url: cid ? `/photobooth/gallery?open=${cid}` : '/photobooth/gallery', tag: cid ? `pbc-${cid}` : 'pbc' },
     }
     const payload = JSON.stringify({ kind, title, ...msgs[kind] })

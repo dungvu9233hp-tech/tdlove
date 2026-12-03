@@ -7,6 +7,8 @@ import { SECTIONS, badgeOf } from '@/lib/sections'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import MoodCard from '@/components/MoodCard'
+import { StoryTray, useStories } from '@/components/feed/Stories'
+import '@/components/feed/feed.css'
 import { liveStatus } from '@/components/Status'
 import { occasionOf, seasonOn } from '@/components/Season'
 import { BAD_MOODS, moodOf, sendNudge } from '@/lib/love'
@@ -49,6 +51,7 @@ export default function Home() {
     cap.ready > 0 && { href: '/capsule', icon: '💌', t: `${cap.ready} hộp thời gian mở được`, s: 'Tới ngày mở rồi, vào xem nhé!' },
     gm > 0 && { href: '/games', icon: '🎲', t: `${gm} ván đang chờ bạn`, s: `${pn} đã đi nước rồi đó` },
     fun > 0 && { href: '/fun', icon: '🎬', t: `${fun} clip mới`, s: `${pn} gửi cho bạn` },
+    (h?.feed_new ?? 0) > 0 && { href: '/feed', icon: '📰', t: `${h!.feed_new} bài mới trên Bảng tin`, s: `${pn} vừa đăng, vào thả cảm xúc nào` },
   ].filter(Boolean) as { href: string; icon: string; t: string; s: string }[]
   // Mốc/kỷ niệm gần nhất (kể cả hôm nay): mốc ngày, kỷ niệm tháng/năm và ngày đặc biệt tự đặt
   const next = (() => {
@@ -93,6 +96,7 @@ export default function Home() {
       {!space.start_date && <label className="k li"><b>Hai đứa bắt đầu yêu từ ngày nào?</b><input type="date" min="1950-01-01" max={todayStr()} onChange={e => e.target.value && setDate(e.target.value)} /></label>}
       {seasonOn() && occasionOf(new Date(), space.start_date) && <div className="k pk season-tag"><b>{occasionOf(new Date(), space.start_date)!.t}</b></div>}
       {!h && <><SkelCard lines={2} /><SkelCard lines={1} /><SkelCard lines={3} /></>}
+      {partner && <HomeStories />}
       {/* UI-04: mọi việc đang chờ mình gom vào một thẻ, chỉ hiện khi có việc */}
       {waiting.length > 0 && <div className="k pk lst wait-k" role="region" aria-label="Đang chờ bạn">
         <b className="wait-h">Đang chờ bạn</b>
@@ -113,4 +117,11 @@ export default function Home() {
       </section>
     </div>
   </>
+}
+
+// Hàng tin 24 giờ thu gọn ở Trang chủ (phase31.sql); chưa chạy SQL thì ẩn
+function HomeStories() {
+  const st = useStories()
+  if (st.err) return null
+  return <div className="home-stories"><StoryTray st={st} compact /><Link href="/feed" className="pill">📰 Bảng tin</Link></div>
 }
