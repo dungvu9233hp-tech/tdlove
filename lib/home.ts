@@ -20,6 +20,11 @@ export type HomeData = {
   daily_todo?: number; nudge_me?: number; nudge_partner?: number; bucket_left?: number
   moods?: { user_id: string; mood: string; note: string | null; is_private: boolean }[]
   feed_new?: number; story_new?: number   // phase31.sql
+  // phase32.sql
+  real?: { day: string; started: boolean; at: string | null; open: boolean; ends: string | null; mine: boolean; partner: boolean }
+  real_todo?: number; match_new?: number
+  pet?: { name: string; full: number; joy: number } | null
+  pin?: { id: string; author: string; kind: 'doodle' | 'note'; path: string | null; body: string | null; color: string | null; hearted_at: string | null; created_at: string } | null
 }
 
 const KEY = (uid: string) => `tdlove:home:${uid}`

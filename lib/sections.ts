@@ -6,6 +6,9 @@ export type Section = { href: string; label: string; icon: string; tint: string;
 
 export const SECTIONS: Section[] = [
   { href: '/feed', label: 'Bảng tin', icon: '📰', tint: 'li', hint: 'Bài viết, tin 24 giờ, reels', badge: 'feed_new', home: true },
+  { href: '/real', label: '2 phút thật', icon: '⏰', tint: 'pe', hint: 'Mỗi ngày một giờ bất ngờ, cùng chụp', badge: 'real_todo', home: true },
+  { href: '/swipe', label: 'Quẹt cùng chọn', icon: '💞', tint: 'pk', hint: 'Quẹt ý tưởng hẹn hò, trùng là match', badge: 'match_new', home: true },
+  { href: '/pet', label: 'Thú cưng', icon: '🐕', tint: 'li', hint: 'Cùng nuôi một bé Shiba', home: true },
   { href: '/daily', label: 'Câu hỏi', icon: '💬', tint: 'pk', hint: 'Mỗi ngày một câu', badge: 'daily_todo', home: true },
   { href: '/bucket', label: 'Cùng làm', icon: '✅', tint: 'pe', hint: 'Danh sách việc muốn làm cùng nhau', home: true },
   { href: '/diary', label: 'Nhật ký', icon: '📓', tint: 'li', hint: 'Viết cho nhau', home: true },
@@ -13,7 +16,7 @@ export const SECTIONS: Section[] = [
   { href: '/games', label: 'Trò chơi', icon: '🎲', tint: 'li', hint: 'Caro, phá thuyền, bài, vẽ và đoán…', badge: 'games', home: true },
   { href: '/fun', label: 'Giải trí', icon: '🎬', tint: 'pk', hint: 'Clip TikTok gửi nhau', badge: 'clips', home: true },
   { href: '/capsule', label: 'Hộp thời gian', icon: '💌', tint: 'pe', hint: 'Viết thư, hẹn ngày mở', badge: 'cap_ready', home: true },
-  { href: '/photobooth', label: 'Photobooth', icon: '📸', tint: 'pk', hint: 'Ghép ảnh với frame, sticker' },
+  { href: '/photobooth', label: 'Photobooth', icon: '📸', tint: 'pk', hint: 'Ghép ảnh với frame, sticker', home: true },
   { href: '/special', label: 'Ngày đặc biệt', icon: '🎉', tint: 'pk', hint: 'Mốc kỷ niệm' },
   { href: '/mood', label: 'Tâm trạng', icon: '🌤️', tint: 'li', hint: 'Lịch cảm xúc của hai đứa' },
   { href: '/photobooth/gallery', label: 'Góc Photobooth', icon: '🖼️', tint: 'li', hint: 'Thành phẩm và mẫu đã đăng' },

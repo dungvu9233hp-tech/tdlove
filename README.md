@@ -308,6 +308,23 @@ Cài đặt: chạy `supabase/phase31.sql` (sau `phase30.sql`; thay `home_summar
 
 Kiểm thử: chạy như giai đoạn 4 rồi thêm `-f supabase/phase31.sql -f supabase/tests/phase31_test.sql`; cuối cùng in `ALL phase31 tests passed`.
 
+### Quẹt cùng chọn, 2 phút thật, thú cưng chung, Bảng ghim, các kiểu chạm (phase32)
+
+Năm tính năng học từ các app hẹn hò/mạng xã hội, đều có ô ở lưới Trang chủ (lưới giờ có 12 ô, Photobooth quay lại).
+
+- **Quẹt cùng chọn** (`/swipe`, kiểu Tinder): 5 bộ thẻ (Hẹn hò, Ở nhà, Ăn gì, Đi xa, Xem gì; khoảng 125 thẻ) và thêm được thẻ riêng. Kéo thẻ sang phải là thích, sang trái là bỏ qua (máy tính: phím mũi tên); lọc theo chi phí; ↶ quay lại lượt vừa rồi. Người kia **không biết mình quẹt gì** (cơ sở dữ liệu chỉ cho đọc lượt của chính mình); chỉ khi **cả hai cùng thích** mới hiện màn hình "Hai đứa cùng muốn!" ở cả hai máy, kèm nút **Lên kế hoạch** (tạo kế hoạch) hoặc **Thêm vào Cùng nhau làm**. Tab "💞 Đã match" giữ mọi ý tưởng trùng nhau.
+- **2 phút thật** (`/real`, kiểu BeReal): mỗi ngày một giờ ngẫu nhiên (9:00–21:30, giờ Việt Nam) cả hai cùng nhận thông báo "⏰ 2 phút thật!" và có 2 phút để chụp. Một lần bấm chụp camera sau rồi tự đổi sang camera trước; máy không mở được camera thì chọn hai ảnh. Đăng trễ vẫn được nhưng ghi "Trễ N phút". **Chỉ thấy ảnh người kia sau khi mình đã đăng** (khóa ở cơ sở dữ liệu, cả tệp ảnh); giờ của hôm nay cũng không lộ trước. Chạm ảnh nhỏ để đổi ảnh lớn/nhỏ; xem lại những ngày trước; chụp lại được trong ngày.
+- **Thú cưng chung** (`/pet`, kiểu Finch/Tamagotchi): một bé Shiba 3D hai đứa cùng nuôi, đặt tên được. Độ **no** và **vui** giảm dần theo giờ. Cho ăn, chơi ném bóng (nghỉ 20 phút), xoa đầu, tắm (12 giờ một lần). Thức ăn: 2 phần mỗi ngày, thêm khi trả lời câu hỏi hôm nay, đăng 2 phút thật, đăng bài/khoảnh khắc. Cả hai cùng làm một việc trong 10 phút là **cùng chăm**: hiệu quả gấp rưỡi, điểm gấp đôi. Lên cấp theo điểm. Shiba ở Trang chủ nhắc khi bé đói.
+- **Bảng ghim** (Trang chủ, kiểu Locket): vẽ tay một nét hoặc viết một mẩu giấy nhắn ghim lên Trang chủ, người kia mở app là thấy ngay (có thông báo). Người kia thả ♥ một lần (hoặc nhấn đúp vào ghim).
+- **Các kiểu chạm**: ngoài nhấn giữ trái tim ("Nhớ"), hàng nút 🤗 Ôm, 😘 Hôn, 🤏 Véo má, 🤭 Cù lét ở Trang chủ. Máy người kia rung theo nhịp riêng của từng kiểu, hiện biểu tượng tương ứng và có nút đáp lại cùng kiểu.
+
+Cài đặt:
+1. Chạy `supabase/phase32.sql` (sau `phase31.sql`; thay `home_summary` bằng bản có 2 phút thật, thú cưng, ghim, số match; chỉ **thêm** một policy đọc ảnh, không sửa policy cũ).
+2. `supabase functions deploy push` (thêm các loại thông báo mới) và `supabase functions deploy real` (gửi thông báo "2 phút thật").
+3. Thêm lịch chạy `tdlove-real` mỗi 5 phút theo bước 7 trong `supabase/functions/README.md`. Chưa thêm lịch thì vẫn dùng được nhưng không có thông báo đúng giờ (mở `/real` vẫn thấy tới giờ chưa).
+
+Kiểm thử: chạy như phase31 rồi thêm `-f supabase/phase32.sql -f supabase/tests/phase32_test.sql`; cuối cùng in `ALL phase32 tests passed`.
+
 ### Kiểm thử SQL của v2
 
 Tạo một database rỗng trên Postgres thường rồi chạy từ thư mục gốc dự án:

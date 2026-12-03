@@ -8,13 +8,14 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
-const KINDS = ['message', 'call', 'clip-react', 'clip-comment', 'together', 'game', 'moment', 'moment-comment', 'moment-reply', 'pb-post', 'pb-comment', 'nudge', 'daily', 'mood', 'bucket', 'letter', 'letter-open', 'song', 'post', 'reel', 'post-comment', 'post-react', 'story', 'story-react']
+const KINDS = ['message', 'call', 'clip-react', 'clip-comment', 'together', 'game', 'moment', 'moment-comment', 'moment-reply', 'pb-post', 'pb-comment', 'nudge', 'daily', 'mood', 'bucket', 'letter', 'letter-open', 'song', 'post', 'reel', 'post-comment', 'post-react', 'story', 'story-react', 'match', 'real-post', 'pin', 'pet']
 // Nhóm để người nhận bật/tắt trong Cài đặt > Thông báo
 const GROUP: Record<string, string> = {
   message: 'chat', call: 'call', 'clip-react': 'fun', 'clip-comment': 'fun', together: 'fun', game: 'games',
   moment: 'moments', 'moment-comment': 'moments', 'moment-reply': 'moments', 'pb-post': 'photobooth', 'pb-comment': 'photobooth',
   nudge: 'love', daily: 'love', mood: 'love', bucket: 'love', letter: 'love', 'letter-open': 'love', song: 'fun',
   post: 'feed', reel: 'feed', 'post-comment': 'feed', 'post-react': 'feed', story: 'feed', 'story-react': 'feed',
+  match: 'love', 'real-post': 'love', pin: 'love', pet: 'love',
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const reply = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
@@ -48,7 +49,12 @@ Deno.serve(async req => {
       'moment-comment': { body: t ? `Bình luận: ${t}` : 'Có bình luận mới ở một khoảnh khắc', url: cid ? `/moments?open=${cid}` : '/moments', tag: cid ? `mcm-${cid}` : 'mcm' },
       'moment-reply': { body: t ? `Trả lời bình luận: ${t}` : 'Có người trả lời bình luận của bạn', url: cid ? `/moments?open=${cid}` : '/moments', tag: cid ? `mcm-${cid}` : 'mcm' },
       'pb-post': { body: t ? `Đăng lên Góc Photobooth: ${t}` : 'Có bài mới ở Góc Photobooth', url: cid ? `/photobooth/gallery?open=${cid}` : '/photobooth/gallery', tag: cid ? `pb-${cid}` : 'pb' },
-      nudge: { body: t ? `Đã chạm vào tim bạn ${t} lần 💗` : 'Vừa chạm vào tim bạn 💗', url: '/', tag: 'nudge' },
+      // t là số lần chạm gộp ("3") hoặc câu của kiểu chạm ("Đã ôm bạn 🤗", phase32)
+      nudge: { body: t ? (/^\d+$/.test(t) ? `Đã chạm vào tim bạn ${t} lần 💗` : t) : 'Vừa chạm vào tim bạn 💗', url: '/', tag: 'nudge' },
+      match: { body: t ? `Hai đứa cùng muốn: ${t}! 💞` : 'Hai đứa vừa match một ý tưởng! 💞', url: '/swipe?matches=1', tag: 'match' },
+      'real-post': { body: 'Đã đăng 2 phút thật. Đăng của bạn để xem nhé! 📸', url: '/real', tag: 'real-post' },
+      pin: { body: t ? `Ghim lên Trang chủ của bạn: ${t} 📌` : 'Ghim một nét vẽ lên Trang chủ của bạn 📌', url: '/', tag: 'pin' },
+      pet: { body: t || 'Vừa chăm thú cưng của hai đứa 🐶', url: '/pet', tag: 'pet' },
       daily: { body: 'Đã trả lời câu hỏi hôm nay. Trả lời luôn để xem câu của người ta nhé!', url: '/daily', tag: 'daily' },
       mood: { body: t ? `Hôm nay ${t}. Hỏi thăm một câu nhé?` : 'Vừa cập nhật tâm trạng', url: '/chat', tag: 'mood' },
       bucket: { body: t ? `Thêm vào "Cùng nhau làm": ${t}` : 'Có việc mới trong "Cùng nhau làm"', url: '/bucket', tag: 'bucket' },
