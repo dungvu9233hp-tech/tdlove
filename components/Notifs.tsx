@@ -4,11 +4,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { usePathname, useRouter } from 'next/navigation'
 import { sb } from '@/lib/supabase'
 import { useApp } from '@/lib/ctx'
+import { reactOf } from '@/lib/feed'
 
 // Thông báo trong app (phase25.sql): khoảnh khắc mới, bình luận mới, trả lời bình luận.
 // Dòng thông báo do trigger ở cơ sở dữ liệu tạo ra cho người còn lại; ở đây chỉ đọc, nghe realtime và đánh dấu đã đọc.
 export type Notif = {
-  id: string; kind: 'moment' | 'moment_comment' | 'moment_reply' | 'pb_post' | 'pb_comment' | 'pb_reply'; moment_id: string | null; comment_id: string | null; pb_post_id?: string | null
+  id: string; kind: 'moment' | 'moment_comment' | 'moment_reply' | 'pb_post' | 'pb_comment' | 'pb_reply' | 'feed_post' | 'feed_reel' | 'feed_comment' | 'feed_reply' | 'feed_react' | 'story' | 'story_react'
+  moment_id: string | null; comment_id: string | null; pb_post_id?: string | null; feed_post_id?: string | null; story_id?: string | null
   actor: string | null; moment_title: string; body: string; read_at: string | null; created_at: string
 }
 type Ctx = {
@@ -21,9 +23,10 @@ const Ctx = createContext<Ctx>({ items: [], unread: 0, unreadMoments: new Set(),
 export const useNotifs = () => useContext(Ctx)
 
 const LIMIT = 60
-const VERB: Record<Notif['kind'], string> = { moment: 'đã đăng khoảnh khắc mới', moment_comment: 'đã bình luận ở', moment_reply: 'đã trả lời bình luận ở', pb_post: 'đã đăng lên Góc Photobooth', pb_comment: 'đã bình luận ở', pb_reply: 'đã trả lời bình luận ở' }
-const ICON: Record<Notif['kind'], string> = { moment: '🖼️', moment_comment: '💬', moment_reply: '↩️', pb_post: '🎞️', pb_comment: '💬', pb_reply: '↩️' }
-const isNew = (k: Notif['kind']) => k === 'moment' || k === 'pb_post'      // thông báo "có bài mới" (không phải bình luận)
+const VERB: Record<Notif['kind'], string> = { moment: 'đã đăng khoảnh khắc mới', moment_comment: 'đã bình luận ở', moment_reply: 'đã trả lời bình luận ở', pb_post: 'đã đăng lên Góc Photobooth', pb_comment: 'đã bình luận ở', pb_reply: 'đã trả lời bình luận ở',
+  feed_post: 'đã đăng lên Bảng tin', feed_reel: 'đã đăng reel mới', feed_comment: 'đã bình luận bài', feed_reply: 'đã trả lời bình luận ở bài', feed_react: 'đã bày tỏ cảm xúc về bài', story: 'đã thêm tin mới', story_react: 'đã bày tỏ cảm xúc về tin' }
+const ICON: Record<Notif['kind'], string> = { moment: '🖼️', moment_comment: '💬', moment_reply: '↩️', pb_post: '🎞️', pb_comment: '💬', pb_reply: '↩️', feed_post: '📰', feed_reel: '🎬', feed_comment: '💬', feed_reply: '↩️', feed_react: '❤️', story: '⭕', story_react: '❤️' }
+const isNew = (k: Notif['kind']) => k === 'moment' || k === 'pb_post' || k === 'feed_post' || k === 'feed_reel' || k === 'story'      // thông báo "có bài mới" (không phải bình luận)
 export const MOMENTS_CHANGED = 'tdlove-moments-changed'
 export const OPEN_MOMENT = 'tdlove-open-moment'
 export const OPEN_PBPOST = 'tdlove-open-pbpost'
@@ -83,6 +86,8 @@ export function NotifProvider({ children }: { children: React.ReactNode }) {
 
   const go = useCallback((n: Notif) => {
     markRead([n.id]); setOpen(false); setToast(null)
+    if (n.kind === 'story' || n.kind === 'story_react') { router.push(n.kind === 'story' ? '/feed?story=1' : '/feed'); return }
+    if (n.feed_post_id) { router.push(n.kind === 'feed_reel' ? '/feed/reels?open=' + n.feed_post_id : '/feed?open=' + n.feed_post_id); return }   // Bảng tin (phase31)
     if (n.pb_post_id) {      // bài ở Góc Photobooth
       if (path.startsWith('/photobooth/gallery')) window.dispatchEvent(new CustomEvent(OPEN_PBPOST, { detail: { id: n.pb_post_id } }))
       else router.push('/photobooth/gallery?open=' + n.pb_post_id)
@@ -102,7 +107,7 @@ export function NotifProvider({ children }: { children: React.ReactNode }) {
     {toast && !open && <div className="k pk ntoast" role="status">
       <button className="ntoast-main" onClick={() => go(toast)}>
         <b>{ICON[toast.kind]} {who(toast)} {VERB[toast.kind]}</b>
-        <span className="nclamp s">{isNew(toast.kind) ? toast.moment_title : toast.body || toast.moment_title}</span>
+        <span className="nclamp s">{isNew(toast.kind) ? toast.moment_title : (toast.kind === 'feed_react' || toast.kind === 'story_react') ? `${reactOf(toast.body)?.e ?? ''} “${toast.moment_title}”` : toast.body || toast.moment_title}</span>
       </button>
       <button className="pill" style={{ flex: 'none', padding: '0 10px' }} onClick={() => setToast(null)} aria-label="Đóng thông báo">×</button>
     </div>}
@@ -114,7 +119,7 @@ export function NotifProvider({ children }: { children: React.ReactNode }) {
       {items.map(n => <button key={n.id} className={`k nitem ${n.read_at ? '' : 'pk'}`} onClick={() => go(n)}>
         <span className="s">{ICON[n.kind]} {ago(n.created_at)}{!n.read_at && <span className="ndot" aria-label="Chưa đọc"> ●</span>}</span>
         <b>{who(n)} {VERB[n.kind]}{!isNew(n.kind) && ` “${n.moment_title}”`}</b>
-        {(isNew(n.kind) ? n.moment_title : n.body) && <span className="nclamp">{isNew(n.kind) ? `“${n.moment_title}”` : n.body}</span>}
+        {(isNew(n.kind) ? n.moment_title : n.body) && <span className="nclamp">{isNew(n.kind) ? `“${n.moment_title}”` : (n.kind === 'feed_react' || n.kind === 'story_react') ? reactOf(n.body)?.e ?? n.body : n.body}</span>}
       </button>)}
     </div>}
   </Ctx.Provider>
